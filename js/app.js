@@ -2,17 +2,17 @@
 
 const OWIA_APP = (function () {
   const NAV = [
-    { id: 'dashboard', label: 'Dashboard' },
-    { id: 'travel',    label: 'Travel & logistics' },
-    { id: 'budget',    label: 'Travel budget' },
-    { id: 'roster',    label: 'Roster' },
-    { id: 'reporting', label: 'Reporting' },
+    { id: 'dashboard', label: 'Dashboard',          icon: 'layout-dashboard' },
+    { id: 'travel',    label: 'Travel & logistics', icon: 'plane' },
+    { id: 'budget',    label: 'Travel budget',      icon: 'coin' },
+    { id: 'roster',    label: 'Roster',             icon: 'users' },
+    { id: 'reporting', label: 'Reporting',          icon: 'chart-bar' },
   ];
 
   function start() {
     const side = document.getElementById('sidebar');
     side.innerHTML = NAV.map(n =>
-      `<button class="nav-item" data-id="${n.id}" onclick="OWIA_APP.go('${n.id}')">${n.label}</button>`
+      `<button class="nav-item" data-id="${n.id}" onclick="OWIA_APP.go('${n.id}')"><i class="ti ti-${n.icon}"></i>${n.label}</button>`
     ).join('');
     go('dashboard');
   }

@@ -47,14 +47,14 @@ const OWIA_VIEWS = (function () {
 
     el.innerHTML = title('Dashboard') + banner + `
       <div class="kpis">
-        <div class="mc"><div class="lab">People away</div><div class="num">${active.length}</div><div class="kpi-sub">${active.length?'right now':nextOf(futures)}</div></div>
-        <div class="mc"><div class="lab">Competing</div><div class="num">${competing.length}</div><div class="kpi-sub">${competing.length?'today':nextOf(entries.filter(e=>asDate(e.start_date)>today&&e.activity_type==='Event Competition Days').sort((a,b)=>a.start_date.localeCompare(b.start_date)))}</div></div>
-        <div class="mc"><div class="lab">In training camp</div><div class="num">${camp.length}</div><div class="kpi-sub">${camp.length?'today':nextOf(entries.filter(e=>asDate(e.start_date)>today&&e.activity_type==='Training Camps').sort((a,b)=>a.start_date.localeCompare(b.start_date)))}</div></div>
-        <div class="mc"><div class="lab">Physio coverage</div><div class="num">${physio.length}</div><div class="kpi-sub">${physio.length?'active':'—'}</div></div>
+        <div class="mc"><div class="lab"><i class="ti ti-user"></i>People away</div><div class="num">${active.length}</div><div class="kpi-sub">${active.length?'right now':nextOf(futures)}</div></div>
+        <div class="mc"><div class="lab"><i class="ti ti-medal"></i>Competing</div><div class="num">${competing.length}</div><div class="kpi-sub">${competing.length?'today':nextOf(entries.filter(e=>asDate(e.start_date)>today&&e.activity_type==='Event Competition Days').sort((a,b)=>a.start_date.localeCompare(b.start_date)))}</div></div>
+        <div class="mc"><div class="lab"><i class="ti ti-tent"></i>In training camp</div><div class="num">${camp.length}</div><div class="kpi-sub">${camp.length?'today':nextOf(entries.filter(e=>asDate(e.start_date)>today&&e.activity_type==='Training Camps').sort((a,b)=>a.start_date.localeCompare(b.start_date)))}</div></div>
+        <div class="mc"><div class="lab"><i class="ti ti-stethoscope"></i>Physio coverage</div><div class="num">${physio.length}</div><div class="kpi-sub">${physio.length?'active':'—'}</div></div>
       </div>
       <div class="two-col">
         <div class="panel">
-          <p class="ph">Currently away — by country</p>
+          <p class="ph"><i class="ti ti-map-pin"></i>Currently away — by country</p>
           ${countries.length ? countries.map(c=>`<div class="row-line">
             <span class="iso">${esc(isoOf(c))}</span>
             <span class="grow">${esc(c)}</span>
@@ -62,7 +62,7 @@ const OWIA_VIEWS = (function () {
           </div>`).join('') : '<div class="empty">No one away today.</div>'}
         </div>
         <div class="panel">
-          <p class="ph">Next 14 days</p>
+          <p class="ph"><i class="ti ti-calendar-clock"></i>Next 14 days</p>
           ${upcoming.length ? upcoming.map(e=>`<div class="row-line">
             <span class="dot" style="background:${color[e.activity_type]||'#888'}"></span>
             <span class="muted small" style="min-width:46px">${ds(e.start_date)}</span>
@@ -99,7 +99,7 @@ const OWIA_VIEWS = (function () {
     const byName={}; people.forEach(p=>byName[p.full_name]=p);
     const hasPhysio=travellers.some(x=>(byName[x.name]||{}).role && byName[x.name].role.indexOf('Physio')>=0);
     const total=trip.total_cost!=null?trip.total_cost:(trip.cost_flights+trip.cost_accommodation+trip.cost_ground+trip.cost_other);
-    const legIcon={flight:'✈',transfer:'⛟',accommodation:'⌂',other:'•'};
+    const legIcon={flight:'plane',transfer:'bus',accommodation:'bed',other:'point'};
     el.innerHTML = `
       <button class="link-back" onclick="OWIA_VIEWS.travel()">‹ All trips</button>
       <div class="panel">
@@ -115,21 +115,21 @@ const OWIA_VIEWS = (function () {
         </div>
       </div>
       <div class="panel">
-        <p class="ph">Itinerary</p>
+        <p class="ph"><i class="ti ti-route"></i>Itinerary</p>
         ${legs.length?legs.map(l=>`<div class="leg">
-          <span class="leg-ic">${legIcon[l.kind]||'•'}</span>
+          <span class="leg-ic"><i class="ti ti-${legIcon[l.kind]||'point'}"></i></span>
           <span class="grow"><div>${esc(l.title)}</div><div class="muted small">${esc(l.detail||'')}${l.depart_local?(' · '+esc(l.depart_local)+(l.arrive_local?' → '+esc(l.arrive_local):'')):''}</div></span>
         </div>`).join(''):'<p class="muted">No itinerary added yet.</p>'}
       </div>
       <div class="panel">
-        <p class="ph">Travelling party · ${travellers.length}</p>
+        <p class="ph"><i class="ti ti-users"></i>Travelling party · ${travellers.length}</p>
         ${travellers.map(t=>`<div class="row-line">
           <span class="grow">${esc(t.name)} <span class="muted small">· ${esc((byName[t.name]||{}).role||'')}</span></span>
           ${t.role_note?`<span class="pill warn">${esc(t.role_note)}</span>`:''}
         </div>`).join('')||'<p class="muted">No travellers added yet.</p>'}
       </div>
       <div class="panel">
-        <p class="ph">Cost</p>
+        <p class="ph"><i class="ti ti-coin"></i>Cost</p>
         <div class="kpis">
           <div class="mc"><div class="lab">Flights</div><div class="num small">${money(trip.cost_flights)}</div></div>
           <div class="mc"><div class="lab">Accommodation</div><div class="num small">${money(trip.cost_accommodation)}</div></div>
@@ -156,10 +156,10 @@ const OWIA_VIEWS = (function () {
     }
     el.innerHTML = title('Travel budget') + `
       <div class="kpis">
-        <div class="mc"><div class="lab">Allocated</div><div class="num small">${money(tot.al)}</div></div>
-        <div class="mc"><div class="lab">Spent</div><div class="num small">${money(tot.sp)}</div></div>
-        <div class="mc"><div class="lab">Committed</div><div class="num small">${money(tot.cm)}</div></div>
-        <div class="mc"><div class="lab">Remaining</div><div class="num small">${money(tot.al-tot.sp-tot.cm)}</div></div>
+        <div class="mc"><div class="lab"><i class="ti ti-wallet"></i>Allocated</div><div class="num small">${money(tot.al)}</div></div>
+        <div class="mc"><div class="lab"><i class="ti ti-circle-check"></i>Spent</div><div class="num small">${money(tot.sp)}</div></div>
+        <div class="mc"><div class="lab"><i class="ti ti-hourglass"></i>Committed</div><div class="num small">${money(tot.cm)}</div></div>
+        <div class="mc"><div class="lab"><i class="ti ti-pig-money"></i>Remaining</div><div class="num small">${money(tot.al-tot.sp-tot.cm)}</div></div>
       </div>
       ${alert}
       <div class="legend">
@@ -211,7 +211,7 @@ const OWIA_VIEWS = (function () {
     const max=Math.max(1,...rows.map(r=>r.spent+r.committed));
     el.innerHTML = title('Reporting') + `
       <div class="panel">
-        <p class="ph">Travel spend by sport (spent + committed)</p>
+        <p class="ph"><i class="ti ti-chart-bar"></i>Travel spend by sport (spent + committed)</p>
         ${rows.map(r=>`<div class="brow">
           <span class="bn">${esc(r.sport)}</span>
           <div class="btrack"><div class="bfill" style="width:${Math.round((r.spent+r.committed)/max*100)}%"></div></div>
