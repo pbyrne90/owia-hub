@@ -1,0 +1,32 @@
+:root{
+  --accent:#1a56db; --accent-dark:#1e429f;
+  --bg:#0f172a; --surface:#1e293b; --surface2:#263044;
+  --border:rgba(255,255,255,.08); --text:#e2e8f0; --muted:#94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:linear-gradient(135deg,#0a0f1a,#0f1729)}
+.card{background:rgba(30,41,59,.97);border:1px solid var(--border);border-radius:20px;padding:32px;width:100%;max-width:380px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#1a56db,#7c3aed);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:16px}
+.brand h1{font-size:16px;font-weight:700;color:#fff}
+.brand p{font-size:12px;color:var(--muted)}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
+input{width:100%;padding:10px 12px;margin-bottom:12px;border-radius:8px;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text);font-size:14px}
+button.primary{width:100%;padding:11px;border:0;border-radius:8px;background:var(--accent);color:#fff;
+  font-weight:600;font-size:14px;cursor:pointer}
+button.primary:hover{background:var(--accent-dark)}
+.error{display:none;margin-top:12px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.35);
+  color:#fca5a5;font-size:12px;padding:9px 12px;border-radius:8px}
+header{display:flex;align-items:center;gap:14px;padding:0 24px;height:60px;border-bottom:1px solid var(--border);
+  background:rgba(15,23,42,.95)}
+header .logo{width:34px;height:34px;border-radius:9px;font-size:13px}
+header h1{font-size:16px;color:#fff;font-weight:700}
+header .right{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+.ghost{background:transparent;border:1px solid var(--border);color:var(--muted);padding:6px 12px;
+  border-radius:8px;font-size:13px;cursor:pointer}
+main{padding:24px}
+.placeholder{color:var(--muted);font-size:14px}

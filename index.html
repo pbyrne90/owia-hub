@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OWIA Performance Hub</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- Login gate -->
+<div id="login-overlay" class="overlay" style="display:none">
+  <div class="card">
+    <div class="brand">
+      <div class="logo">OW</div>
+      <div><h1>OWIA Performance Hub</h1><p>2026–27 winter season</p></div>
+    </div>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" placeholder="you@owia.org"
+           onkeydown="if(event.key==='Enter')OWIA_AUTH.login()">
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="••••••••"
+           onkeydown="if(event.key==='Enter')OWIA_AUTH.login()">
+    <button class="primary" onclick="OWIA_AUTH.login()">Sign in</button>
+    <div id="login-error" class="error"></div>
+  </div>
+</div>
+
+<!-- App shell (revealed after login). Modules get mounted here next. -->
+<div id="app-shell" style="display:none">
+  <header>
+    <div class="logo">OW</div>
+    <h1>OWIA Performance Hub</h1>
+    <div class="right">
+      <span id="who"></span>
+      <button class="ghost" onclick="OWIA_AUTH.logout()">Log out</button>
+    </div>
+  </header>
+  <main>
+    <p class="placeholder">Signed in. Modules (Dashboard, Travel, Budget, Roster, Reporting) mount here next.</p>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js" onerror="console.warn('OWIA: js/config.js not found — copy config.example.js to config.js')"></script>
+<script src="js/db.js"></script>
+<script src="js/auth.js"></script>
+</body>
+</html>
