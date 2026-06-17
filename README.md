@@ -64,9 +64,12 @@ SCHEMA.md               data model overview
 
 - [x] Schema + seed
 - [x] Project scaffold + staff login gate
-- [ ] Data migration (people + existing schedule)
-- [ ] Travel & logistics module
-- [ ] Budget & spend module
-- [ ] Roster & profiles (lite)
-- [ ] Reporting
+- [x] Demo mode with sample data (open `index.html` to preview, no Supabase needed)
+- [x] Dashboard (basic)
+- [x] Travel & logistics module (trip list + detail: itinerary, party, cost)
+- [x] Budget & spend module (per-sport bars, rolled up from trip costs)
+- [x] Roster (list by sport)
+- [x] Reporting (spend by sport; more once schedule data is migrated)
+- [ ] Connect live Supabase (needs your project keys)
+- [ ] Data migration (real people + existing schedule)
 - [ ] *Later:* file storage → File sharing, document attachments, Communications

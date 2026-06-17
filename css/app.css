@@ -5,6 +5,8 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* Login */
 .overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;
   background:linear-gradient(135deg,#0a0f1a,#0f1729)}
 .card{background:rgba(30,41,59,.97);border:1px solid var(--border);border-radius:20px;padding:32px;width:100%;max-width:380px}
@@ -16,17 +18,82 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
 label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
 input{width:100%;padding:10px 12px;margin-bottom:12px;border-radius:8px;border:1px solid var(--border);
   background:var(--surface2);color:var(--text);font-size:14px}
-button.primary{width:100%;padding:11px;border:0;border-radius:8px;background:var(--accent);color:#fff;
-  font-weight:600;font-size:14px;cursor:pointer}
+button.primary{width:100%;padding:11px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;font-size:14px;cursor:pointer}
 button.primary:hover{background:var(--accent-dark)}
-.error{display:none;margin-top:12px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.35);
-  color:#fca5a5;font-size:12px;padding:9px 12px;border-radius:8px}
-header{display:flex;align-items:center;gap:14px;padding:0 24px;height:60px;border-bottom:1px solid var(--border);
-  background:rgba(15,23,42,.95)}
+.error{display:none;margin-top:12px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.35);color:#fca5a5;font-size:12px;padding:9px 12px;border-radius:8px}
+
+/* Header */
+header{display:flex;align-items:center;gap:14px;padding:0 24px;height:60px;border-bottom:1px solid var(--border);background:rgba(15,23,42,.95)}
 header .logo{width:34px;height:34px;border-radius:9px;font-size:13px}
 header h1{font-size:16px;color:#fff;font-weight:700}
 header .right{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
-.ghost{background:transparent;border:1px solid var(--border);color:var(--muted);padding:6px 12px;
-  border-radius:8px;font-size:13px;cursor:pointer}
-main{padding:24px}
-.placeholder{color:var(--muted);font-size:14px}
+.demo{background:rgba(234,179,8,.15);color:#fcd34d;font-size:11px;padding:3px 9px;border-radius:20px}
+.ghost{background:transparent;border:1px solid var(--border);color:var(--muted);padding:6px 12px;border-radius:8px;font-size:13px;cursor:pointer}
+
+/* Layout */
+.layout{display:flex;min-height:calc(100vh - 60px)}
+.sidebar{width:210px;border-right:1px solid var(--border);padding:14px 10px;display:flex;flex-direction:column;gap:3px;flex-shrink:0}
+.nav-item{width:100%;text-align:left;padding:9px 12px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:14px;cursor:pointer}
+.nav-item:hover{background:var(--surface2)}
+.nav-item.on{background:var(--surface2);color:var(--text);font-weight:600}
+.view{flex:1;padding:24px;max-width:1000px}
+.view-title{font-size:20px;color:#fff;font-weight:700;margin-bottom:16px}
+
+/* Cards & rows */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.mc{background:var(--surface);border-radius:10px;padding:12px 14px}
+.mc.info{border:1px solid var(--accent)}
+.mc .lab{font-size:12px;color:var(--muted)}
+.mc .num{font-size:26px;font-weight:700;color:#fff;line-height:1.3}
+.mc .num.small{font-size:18px}
+.mc .num.danger{color:#f87171}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.ph{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:10px}
+.row-line{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border)}
+.row-line:first-child{border-top:0}
+.clickable{cursor:pointer;border-radius:8px}
+.clickable:hover{background:var(--surface2)}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+
+/* Pills & chips */
+.pill{font-size:11px;padding:2px 9px;border-radius:20px;font-weight:600;white-space:nowrap}
+.pill.ok{background:rgba(16,185,129,.15);color:#6ee7b7}
+.pill.warn{background:rgba(234,179,8,.15);color:#fcd34d}
+.pill.danger{background:rgba(239,68,68,.15);color:#fca5a5}
+.pill.muted{background:var(--surface2);color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:12px;padding:3px 10px;border-radius:8px;background:var(--surface2);color:var(--muted)}
+
+/* Trip detail */
+.link-back{background:transparent;border:0;color:#93c5fd;cursor:pointer;font-size:13px;margin-bottom:12px;padding:0}
+.trip-head{display:flex;align-items:center;gap:10px}
+.trip-name{font-size:18px;color:#fff;font-weight:700}
+.leg{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--border);align-items:flex-start}
+.leg:first-of-type{border-top:0}
+.leg-ic{width:26px;text-align:center;color:var(--muted);font-size:16px;flex-shrink:0}
+
+/* Budget bars */
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:12px}
+.legend span{display:flex;align-items:center;gap:5px}
+.sw{width:16px;height:10px;border-radius:3px;display:inline-block}
+.srow{padding:12px 0;border-top:1px solid var(--border)}
+.srow:first-child{border-top:0}
+.stop{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.stop .pill{margin-left:auto}
+.snm{font-size:14px;color:var(--text);font-weight:600}
+.track{position:relative;height:14px;background:var(--surface2);border-radius:4px;border-right:2px solid rgba(255,255,255,.25);margin-bottom:7px}
+.seg{position:absolute;top:0;height:14px}
+.figs{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}
+.figs .over{color:#fca5a5}
+
+/* Reporting bars */
+.brow{display:grid;grid-template-columns:120px 1fr 90px;align-items:center;gap:10px;margin-bottom:9px}
+.bn{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btrack{height:13px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.bfill{height:13px;background:#378ADD;border-radius:4px}
+.bv{font-size:12px;color:var(--text);text-align:right}
+
+/* Avatars */
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--surface2);color:var(--text);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
