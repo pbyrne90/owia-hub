@@ -16,6 +16,12 @@ const OWIA_DATA = (function () {
     return data || [];
   }
 
+  async function listActivityTypes() {
+    if (DEMO) return S.activity_types.slice();
+    const { data } = await db.from('activity_types').select('*').order('display_order');
+    return data || [];
+  }
+
   async function listPeople() {
     if (DEMO) return S.people.slice();
     const { data } = await db.from('people')
@@ -74,5 +80,5 @@ const OWIA_DATA = (function () {
     });
   }
 
-  return { isDemo, listSports, listPeople, listTrips, getTrip, listEntries, budgetBySport };
+  return { isDemo, listSports, listActivityTypes, listPeople, listTrips, getTrip, listEntries, budgetBySport };
 })();

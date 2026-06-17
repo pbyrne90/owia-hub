@@ -68,6 +68,12 @@ window.OWIA_SAMPLE = {
   },
 
   entries: [
+    { person: 'Jakara Anthony', activity_type: 'Training Camps', start_date: '2026-06-15', end_date: '2026-06-28', location_city: 'Perisher', location_country: 'Australia', status: 'confirmed' },
+    { person: 'Cooper Woods',   activity_type: 'Training Camps', start_date: '2026-06-15', end_date: '2026-06-28', location_city: 'Perisher', location_country: 'Australia', status: 'confirmed' },
+    { person: 'Ben Tudhope',    activity_type: 'Event Training', start_date: '2026-06-18', end_date: '2026-06-26', location_city: 'Thredbo', location_country: 'Australia', status: 'confirmed' },
+    { person: 'Scotty James',   activity_type: 'Break',         start_date: '2026-06-10', end_date: '2026-06-20', location_city: 'Home', location_country: 'Australia', status: 'confirmed' },
+    { person: 'Matt Graham',    activity_type: 'Travel Days',   start_date: '2026-06-22', end_date: '2026-06-23', location_city: 'Sydney → Saas-Fee', location_country: 'Switzerland', status: 'tentative' },
+    { person: 'Danielle Scott', activity_type: 'Training Camps', start_date: '2026-06-24', end_date: '2026-07-03', location_city: 'Falls Creek', location_country: 'Australia', status: 'tentative' },
     { person: 'Jakara Anthony', activity_type: 'Travel Days',    start_date: '2026-11-27', end_date: '2026-11-28', location_city: 'Ruka', location_country: 'Finland', status: 'confirmed' },
     { person: 'Jakara Anthony', activity_type: 'Event Competition Days', start_date: '2026-11-29', end_date: '2026-12-02', location_city: 'Ruka', location_country: 'Finland', status: 'confirmed' },
     { person: 'Matt Graham',    activity_type: 'Event Competition Days', start_date: '2026-11-29', end_date: '2026-12-02', location_city: 'Ruka', location_country: 'Finland', status: 'tentative' },

@@ -15,35 +15,62 @@ const OWIA_VIEWS = (function () {
     return `<span class="pill ${c}">${t}</span>`;
   }
   function title(t){ return `<h2 class="view-title">${esc(t)}</h2>`; }
+  function ds(s){ if(!s) return ''; const dt=new Date(s+'T12:00:00'); return dt.toLocaleDateString('en-AU',{day:'numeric',month:'short'}); }
+  const ISO={Australia:'AU','New Zealand':'NZ',Finland:'FI',Switzerland:'CH',USA:'US',China:'CN','South Korea':'KR',France:'FR',Austria:'AT',Sweden:'SE',Italy:'IT',Canada:'CA',Japan:'JP',Kazakhstan:'KZ',Chile:'CL'};
+  function isoOf(c){ return c ? (ISO[c] || c.slice(0,2).toUpperCase()) : ''; }
+  const today0 = () => { const t=new Date(); t.setHours(0,0,0,0); return t; };
+  function asDate(s){ return new Date(s+'T00:00:00'); }
 
   // ── Dashboard ─────────────────────────────────────────────────────────────────
   async function dashboard(){
     const el=mount();
-    const [trips,people]=await Promise.all([D.listTrips(),D.listPeople()]);
-    const byName={}; people.forEach(p=>byName[p.full_name]=p);
-    const confirmed=trips.filter(t=>t.status==='confirmed').length;
-    const tentative=trips.filter(t=>t.status==='tentative').length;
-    const gaps=trips.filter(t=>{
-      if(t.trip_type!=='Event Competition Days') return false;
-      const trs=(window.OWIA_SAMPLE&&window.OWIA_SAMPLE.trip_travellers[t.id])||[];
-      const hasPhysio=trs.some(x=>(byName[x.name]||{}).role && byName[x.name].role.indexOf('Physio')>=0);
-      return !hasPhysio;
-    }).length;
-    const upcoming=trips.slice().sort((a,b)=>(a.start_date||'').localeCompare(b.start_date||'')).slice(0,5);
-    el.innerHTML = title('Dashboard') + `
+    const [entries,acts]=await Promise.all([D.listEntries(),D.listActivityTypes()]);
+    const color={}; acts.forEach(a=>color[a.name]=a.bg);
+    const today=today0();
+    const in14=new Date(today); in14.setDate(in14.getDate()+14);
+
+    const active=entries.filter(e=>asDate(e.start_date)<=today && today<=asDate(e.end_date) && e.activity_type!=='Break');
+    const competing=active.filter(e=>e.activity_type==='Event Competition Days');
+    const camp=active.filter(e=>e.activity_type==='Training Camps');
+    const physio=active.filter(e=>e.activity_type==='Support Staff / Physio Coverage');
+    const futures=entries.filter(e=>asDate(e.start_date)>today).sort((a,b)=>a.start_date.localeCompare(b.start_date));
+    const upcoming=futures.filter(e=>asDate(e.start_date)<=in14);
+    const nextOf=(arr)=> arr.length ? ('first '+ds(arr[0].start_date)) : '—';
+
+    // group active by country
+    const byCountry={}; active.forEach(e=>{ const c=e.location_country||'—'; (byCountry[c]=byCountry[c]||[]).push(e); });
+    const countries=Object.keys(byCountry).sort((a,b)=>byCountry[b].length-byCountry[a].length);
+
+    const banner = futures.length
+      ? `<div class="banner"><span class="banner-key">Next up:</span> ${esc(futures[0].activity_type)} · ${esc(futures[0].person)} · ${esc(futures[0].location_city||'')} on ${ds(futures[0].start_date)}.</div>`
+      : '';
+
+    el.innerHTML = title('Dashboard') + banner + `
       <div class="kpis">
-        <div class="mc"><div class="lab">People</div><div class="num">${people.length}</div></div>
-        <div class="mc"><div class="lab">Trips confirmed</div><div class="num">${confirmed}</div></div>
-        <div class="mc"><div class="lab">Trips tentative</div><div class="num">${tentative}</div></div>
-        <div class="mc"><div class="lab">Coverage gaps</div><div class="num ${gaps?'danger':''}">${gaps}</div></div>
+        <div class="mc"><div class="lab">People away</div><div class="num">${active.length}</div><div class="kpi-sub">${active.length?'right now':nextOf(futures)}</div></div>
+        <div class="mc"><div class="lab">Competing</div><div class="num">${competing.length}</div><div class="kpi-sub">${competing.length?'today':nextOf(entries.filter(e=>asDate(e.start_date)>today&&e.activity_type==='Event Competition Days').sort((a,b)=>a.start_date.localeCompare(b.start_date)))}</div></div>
+        <div class="mc"><div class="lab">In training camp</div><div class="num">${camp.length}</div><div class="kpi-sub">${camp.length?'today':nextOf(entries.filter(e=>asDate(e.start_date)>today&&e.activity_type==='Training Camps').sort((a,b)=>a.start_date.localeCompare(b.start_date)))}</div></div>
+        <div class="mc"><div class="lab">Physio coverage</div><div class="num">${physio.length}</div><div class="kpi-sub">${physio.length?'active':'—'}</div></div>
       </div>
-      <div class="panel">
-        <p class="ph">Upcoming trips</p>
-        ${upcoming.map(t=>`<div class="row-line">
-          <span class="grow">${esc(t.name)} <span class="muted">· ${esc(t.sport||'')}</span></span>
-          <span class="muted">${range(t.start_date,t.end_date)}</span>
-          ${statusPill(t.status)}
-        </div>`).join('')||'<p class="muted">No trips yet.</p>'}
+      <div class="two-col">
+        <div class="panel">
+          <p class="ph">Currently away — by country</p>
+          ${countries.length ? countries.map(c=>`<div class="row-line">
+            <span class="iso">${esc(isoOf(c))}</span>
+            <span class="grow">${esc(c)}</span>
+            <span class="pill muted">${byCountry[c].length}</span>
+          </div>`).join('') : '<div class="empty">No one away today.</div>'}
+        </div>
+        <div class="panel">
+          <p class="ph">Next 14 days</p>
+          ${upcoming.length ? upcoming.map(e=>`<div class="row-line">
+            <span class="dot" style="background:${color[e.activity_type]||'#888'}"></span>
+            <span class="muted small" style="min-width:46px">${ds(e.start_date)}</span>
+            <span class="grow">${esc(e.activity_type)} <span class="muted small">· ${esc(e.person)}</span></span>
+            ${e.status==='tentative'?'<span class="tent">tentative</span>':''}
+            <span class="iso">${esc(isoOf(e.location_country))}</span>
+          </div>`).join('') : '<div class="empty">Nothing in the next 14 days.</div>'}
+        </div>
       </div>`;
   }
 
@@ -118,6 +145,15 @@ const OWIA_VIEWS = (function () {
     const el=mount();
     const rows=await D.budgetBySport();
     const tot=rows.reduce((a,r)=>({al:a.al+r.allocated,sp:a.sp+r.spent,cm:a.cm+r.committed}),{al:0,sp:0,cm:0});
+    const over=rows.filter(r=>r.allocated>0 && (r.spent+r.committed)>r.allocated);
+    const near=rows.filter(r=>r.allocated>0 && r.used>=80 && (r.spent+r.committed)<=r.allocated);
+    let alert='';
+    if(over.length||near.length){
+      const parts=[];
+      over.forEach(r=>parts.push(`<strong>${esc(r.sport)}</strong> is over budget by ${money(r.spent+r.committed-r.allocated)}`));
+      near.forEach(r=>parts.push(`${esc(r.sport)} is at ${r.used}%`));
+      alert=`<div class="alert">${parts.join('. ')}.</div>`;
+    }
     el.innerHTML = title('Travel budget') + `
       <div class="kpis">
         <div class="mc"><div class="lab">Allocated</div><div class="num small">${money(tot.al)}</div></div>
@@ -125,6 +161,7 @@ const OWIA_VIEWS = (function () {
         <div class="mc"><div class="lab">Committed</div><div class="num small">${money(tot.cm)}</div></div>
         <div class="mc"><div class="lab">Remaining</div><div class="num small">${money(tot.al-tot.sp-tot.cm)}</div></div>
       </div>
+      ${alert}
       <div class="legend">
         <span><span class="sw" style="background:#185FA5"></span>Spent</span>
         <span><span class="sw" style="background:#85B7EB"></span>Committed</span>
