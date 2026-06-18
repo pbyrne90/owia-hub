@@ -81,14 +81,17 @@ const OWIA_VIEWS = (function () {
   async function travel(){
     const el=mount();
     const trips=await D.listTrips();
-    el.innerHTML = title('Travel & logistics') + `
+    const head=`<div class="view-head"><h2 class="view-title">Travel & logistics</h2>
+      <button class="btn-add" onclick="OWIA_VIEWS.tripForm()"><i class="ti ti-plus"></i>Add trip</button></div>`;
+    if(!trips.length){ el.innerHTML=head+'<div class="panel"><div class="empty">No trips yet. Click “Add trip” to create one.</div></div>'; return; }
+    el.innerHTML = head + `
       <div class="panel">
         ${trips.map(t=>`<div class="row-line clickable" onclick="OWIA_VIEWS.openTrip('${t.id}')">
-          <i class="muted">›</i>
+          <i class="ti ti-plane muted"></i>
           <span class="grow"><strong>${esc(t.name)}</strong>
-            <span class="muted">· ${esc(t.destination_city||'')}${t.destination_country?', '+esc(t.destination_country):''}</span></span>
-          <span class="muted">${range(t.start_date,t.end_date)}</span>
-          <span class="muted">${money(t.total_cost!=null?t.total_cost:(t.cost_flights+t.cost_accommodation+t.cost_ground+t.cost_other))}</span>
+            <span class="muted small">· ${esc(t.destination_city||'')}${t.destination_country?', '+esc(t.destination_country):''}</span></span>
+          <span class="muted small">${range(t.start_date,t.end_date)}</span>
+          <span class="muted small">${money(t.total_cost!=null?t.total_cost:(t.cost_flights+t.cost_accommodation+t.cost_ground+t.cost_other))}</span>
           ${statusPill(t.status)}
         </div>`).join('')}
       </div>`;
@@ -108,6 +111,7 @@ const OWIA_VIEWS = (function () {
       <div class="panel">
         <div class="trip-head">
           <span class="trip-name">${esc(trip.name)}</span>${statusPill(trip.status)}
+          <button class="btn-add" style="margin-left:auto" onclick="OWIA_VIEWS.tripForm('${trip.id}')"><i class="ti ti-edit"></i>Edit</button>
         </div>
         <div class="chips">
           <span class="chip">${range(trip.start_date,trip.end_date)}</span>
@@ -253,6 +257,79 @@ const OWIA_VIEWS = (function () {
     closeModal(); roster();
   }
 
+  async function tripForm(id){
+    const [sports,acts,people,detail]=await Promise.all([
+      D.listSports(), D.listActivityTypes(), D.listPeople(),
+      id ? D.getTrip(id) : Promise.resolve({trip:{},travellers:[]})
+    ]);
+    const t=detail.trip||{};
+    const travIds=new Set((detail.travellers||[]).map(x=>x.id));
+    const typeOpts=acts.map(a=>`<option ${t.trip_type===a.name?'selected':''}>${esc(a.name)}</option>`).join('');
+    const sportOpts=`<option value="">— sport —</option>`+sports.map(s=>`<option ${t.sport===s.name?'selected':''}>${esc(s.name)}</option>`).join('');
+    const statusOpts=['tentative','confirmed','cancelled'].map(s=>`<option value="${s}" ${(t.status||'tentative')===s?'selected':''}>${s}</option>`).join('');
+    const boxes=people.map(p=>`<label class="chk"><input type="checkbox" class="tf-trav" value="${p.id}" ${travIds.has(p.id)?'checked':''}>${esc(p.full_name)} <span class="muted small">· ${esc(p.sport||'')}</span></label>`).join('');
+    showModal(`
+      <div class="modal-head"><h3>${id?'Edit trip':'Add trip'}</h3><button onclick="OWIA_VIEWS.closeModal()" aria-label="Close">×</button></div>
+      <label>Trip name</label><input id="tf-name" value="${esc(t.name||'')}" placeholder="e.g. Ruka World Cup tour">
+      <div class="form-2">
+        <div><label>Type</label><select id="tf-type">${typeOpts}</select></div>
+        <div><label>Sport</label><select id="tf-sport">${sportOpts}</select></div>
+      </div>
+      <div class="form-2">
+        <div><label>Destination city</label><input id="tf-city" value="${esc(t.destination_city||'')}"></div>
+        <div><label>Country</label><input id="tf-country" value="${esc(t.destination_country||'')}"></div>
+      </div>
+      <div class="form-2">
+        <div><label>Start date</label><input id="tf-start" type="date" value="${esc(t.start_date||'')}"></div>
+        <div><label>End date</label><input id="tf-end" type="date" value="${esc(t.end_date||'')}"></div>
+      </div>
+      <label>Status</label><select id="tf-status">${statusOpts}</select>
+      <label>Costs (A$)</label>
+      <div class="form-4">
+        <div><span class="cost-lbl">Flights</span><input id="tf-cf" type="number" min="0" value="${t.cost_flights||0}"></div>
+        <div><span class="cost-lbl">Accom.</span><input id="tf-ca" type="number" min="0" value="${t.cost_accommodation||0}"></div>
+        <div><span class="cost-lbl">Ground</span><input id="tf-cg" type="number" min="0" value="${t.cost_ground||0}"></div>
+        <div><span class="cost-lbl">Other</span><input id="tf-co" type="number" min="0" value="${t.cost_other||0}"></div>
+      </div>
+      <label>Travelling party</label>
+      <div class="chk-list">${boxes||'<span class="muted small">No people yet — add roster first.</span>'}</div>
+      <label>Notes</label><textarea id="tf-notes" rows="2">${esc(t.notes||'')}</textarea>
+      <div id="tf-err" class="error"></div>
+      <div class="modal-actions">
+        ${id?`<button class="btn-danger-sm" onclick="OWIA_VIEWS.removeTrip('${id}')">Delete</button>`:''}
+        <button class="ghost" onclick="OWIA_VIEWS.closeModal()">Cancel</button>
+        <button class="btn-primary-sm" onclick="OWIA_VIEWS.submitTrip('${id||''}')">Save</button>
+      </div>`);
+  }
+
+  async function submitTrip(id){
+    const name=document.getElementById('tf-name').value.trim();
+    const err=document.getElementById('tf-err');
+    if(!name){ err.textContent='Please enter a trip name.'; err.style.display='block'; return; }
+    const num=k=>Number(document.getElementById(k).value)||0;
+    const travellerIds=Array.from(document.querySelectorAll('.tf-trav:checked')).map(c=>c.value);
+    const e=await D.saveTrip({ id:id||undefined, name,
+      trip_type:document.getElementById('tf-type').value,
+      sport:document.getElementById('tf-sport').value,
+      destination_city:document.getElementById('tf-city').value.trim(),
+      destination_country:document.getElementById('tf-country').value.trim(),
+      start_date:document.getElementById('tf-start').value||null,
+      end_date:document.getElementById('tf-end').value||null,
+      status:document.getElementById('tf-status').value,
+      cost_flights:num('tf-cf'), cost_accommodation:num('tf-ca'), cost_ground:num('tf-cg'), cost_other:num('tf-co'),
+      notes:document.getElementById('tf-notes').value.trim(),
+      travellerIds });
+    if(e){ err.textContent='Could not save: '+(e.message||e); err.style.display='block'; return; }
+    closeModal(); travel();
+  }
+
+  async function removeTrip(id){
+    if(!confirm('Delete this trip? This cannot be undone.')) return;
+    const e=await D.deleteTrip(id);
+    if(e){ alert('Could not delete: '+(e.message||e)); return; }
+    closeModal(); travel();
+  }
+
   // ── Reporting ─────────────────────────────────────────────────────────────────
   async function reporting(){
     const el=mount();
@@ -270,5 +347,5 @@ const OWIA_VIEWS = (function () {
       <p class="muted small">More reports (travel days per athlete, coverage gaps) land as the schedule data is migrated.</p>`;
   }
 
-  return { dashboard, travel, openTrip, budget, roster, reporting, personForm, submitPerson, removePerson, closeModal };
+  return { dashboard, travel, openTrip, budget, roster, reporting, personForm, submitPerson, removePerson, tripForm, submitTrip, removeTrip, closeModal };
 })();

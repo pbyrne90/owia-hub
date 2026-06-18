@@ -42,15 +42,16 @@ const OWIA_DATA = (function () {
   async function getTrip(id) {
     if (DEMO) {
       const trip = S.trips.find(t => t.id === id);
-      return { trip, legs: S.trip_legs[id] || [], travellers: S.trip_travellers[id] || [] };
+      const travellers = (S.trip_travellers[id] || []).map(t => ({ id:(S.people.find(p=>p.full_name===t.name)||{}).id, name:t.name, role_note:t.role_note }));
+      return { trip, legs: S.trip_legs[id] || [], travellers };
     }
     const { data: trip } = await db.from('trips').select('*, sport:sports(name)').eq('id', id).single();
     const { data: legs } = await db.from('trip_legs').select('*').eq('trip_id', id).order('sort_order');
-    const { data: tr } = await db.from('trip_travellers').select('role_note, person:people(full_name)').eq('trip_id', id);
+    const { data: tr } = await db.from('trip_travellers').select('person_id, role_note, person:people(full_name)').eq('trip_id', id);
     return {
       trip: trip ? { ...trip, sport: trip.sport && trip.sport.name } : null,
       legs: legs || [],
-      travellers: (tr || []).map(x => ({ name: x.person && x.person.full_name, role_note: x.role_note })),
+      travellers: (tr || []).map(x => ({ id: x.person_id, name: x.person && x.person.full_name, role_note: x.role_note })),
     };
   }
 
@@ -100,5 +101,40 @@ const OWIA_DATA = (function () {
     return res.error;
   }
 
-  return { isDemo, listSports, listActivityTypes, listPeople, listTrips, getTrip, listEntries, budgetBySport, savePerson, deletePerson };
+  // ── Write: trips ─────────────────────────────────────────────────────────────
+  async function saveTrip(t) {
+    if (DEMO) {
+      if (t.id) { const i=S.trips.findIndex(x=>x.id===t.id); if(i>=0) S.trips[i]={...S.trips[i],...t}; }
+      else { S.trips.push({ ...t, id:'demo-'+Date.now() }); }
+      return null;
+    }
+    const sports = await listSports();
+    const sp = sports.find(s => s.name === t.sport);
+    const row = {
+      name:t.name, trip_type:t.trip_type, sport_id: sp?sp.id:null,
+      destination_city:t.destination_city||null, destination_country:t.destination_country||null,
+      start_date:t.start_date||null, end_date:t.end_date||null, status:t.status,
+      cost_flights:t.cost_flights||0, cost_accommodation:t.cost_accommodation||0,
+      cost_ground:t.cost_ground||0, cost_other:t.cost_other||0, notes:t.notes||null,
+    };
+    let tripId = t.id;
+    if (t.id) { const r = await db.from('trips').update(row).eq('id', t.id); if (r.error) return r.error; }
+    else { const r = await db.from('trips').insert(row).select('id').single(); if (r.error) return r.error; tripId = r.data.id; }
+    if (t.travellerIds) {
+      await db.from('trip_travellers').delete().eq('trip_id', tripId);
+      if (t.travellerIds.length) {
+        const r2 = await db.from('trip_travellers').insert(t.travellerIds.map(pid => ({ trip_id: tripId, person_id: pid })));
+        if (r2.error) return r2.error;
+      }
+    }
+    return null;
+  }
+
+  async function deleteTrip(id) {
+    if (DEMO) { const i=S.trips.findIndex(x=>x.id===id); if(i>=0) S.trips.splice(i,1); return null; }
+    const res = await db.from('trips').delete().eq('id', id);
+    return res.error;
+  }
+
+  return { isDemo, listSports, listActivityTypes, listPeople, listTrips, getTrip, listEntries, budgetBySport, savePerson, deletePerson, saveTrip, deleteTrip };
 })();

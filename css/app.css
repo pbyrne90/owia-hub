@@ -132,3 +132,11 @@ header .right{margin-left:auto;display:flex;align-items:center;gap:12px;font-siz
 .btn-primary-sm{background:var(--accent);color:#fff;border:0;border-radius:var(--radius-sm);padding:8px 14px;font-size:13px;font-weight:500;cursor:pointer}
 .btn-primary-sm:hover{background:#124c85}
 .btn-danger-sm{margin-right:auto;background:#FCEBEB;color:#A32D2D;border:0;border-radius:var(--radius-sm);padding:8px 14px;font-size:13px;font-weight:500;cursor:pointer}
+.modal textarea{width:100%;padding:10px 12px;margin-bottom:14px;border-radius:var(--radius-sm);border:0.5px solid var(--line2);background:var(--surface);color:var(--text);font-size:14px;font-family:inherit}
+.form-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.form-4 input{margin-bottom:0}
+.cost-lbl{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+.chk-list{max-height:190px;overflow:auto;border:0.5px solid var(--line);border-radius:var(--radius-sm);padding:8px 10px;margin-bottom:14px}
+.chk{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px}
+.chk input[type=checkbox]{width:16px;height:16px;margin:0;padding:0;border:0;flex-shrink:0}

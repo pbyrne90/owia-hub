@@ -72,6 +72,8 @@ SCHEMA.md               data model overview
 - [x] Reporting (spend by sport; more once schedule data is migrated)
 - [x] Connect live Supabase (config.js set)
 - [x] Add / edit / delete people (saves to the live database)
-- [ ] Add / edit trips & schedule entries
-- [ ] Data migration (real people + existing schedule)
+- [x] Add / edit / delete trips (core fields, costs, travelling party)
+- [x] People migration script (supabase/migrate_people.sql — 126 people)
+- [ ] Add / edit schedule entries; trip itinerary (legs) editor
+- [ ] Schedule data migration
 - [ ] *Later:* file storage → File sharing, document attachments, Communications
