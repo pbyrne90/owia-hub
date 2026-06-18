@@ -432,14 +432,22 @@ const OWIA_VIEWS = (function () {
     while(i<days){ const d=new Date(start); d.setDate(d.getDate()+i); const m=d.getMonth(); let c=0; while(i+c<days){ const dd=new Date(start); dd.setDate(dd.getDate()+i+c); if(dd.getMonth()!==m)break; c++; } band+=`<div class="dg-m" style="width:${c*DW}px">${d.toLocaleString('en',{month:'long',year:'2-digit'})}</div>`; i+=c; }
     for(let k=0;k<days;k++){ const d=new Date(start); d.setDate(d.getDate()+k); const we=(d.getDay()===0||d.getDay()===6); nums+=`<div class="dg-h ${we?'we':''}" style="width:${DW}px">${d.getDate()}</div>`; lets+=`<div class="dg-h ${we?'we':''}" style="width:${DW}px">${letters[d.getDay()]}</div>`; }
     const gl=`linear-gradient(90deg, var(--line) 0 1px, transparent 1px ${DW}px)`, trackW=days*DW;
-    const rows=shown.map(p=>{
+    const sportColors={}; sports.forEach(s=>sportColors[s.name]=s.color);
+    const order=sports.map(s=>s.name);
+    const groups={}; shown.forEach(p=>{ const k=p.sport||'Unassigned'; (groups[k]=groups[k]||[]).push(p); });
+    const groupKeys=[...order.filter(k=>groups[k]), ...Object.keys(groups).filter(k=>!order.includes(k))];
+    const personRow=p=>{
       const bars=entries.filter(e=>e.person_id===p.id).map(e=>{
         const s=Math.round((asDate(e.start_date)-start)/86400000), en=Math.round((asDate(e.end_date)-start)/86400000);
         if(en<0||s>days-1) return '';
         const cs=Math.max(0,s), ce=Math.min(days-1,en), col=color[e.activity_type]||{bg:'#ccc',fg:'#000'};
         return `<div class="dg-bar" style="left:${cs*DW}px;width:${(ce-cs+1)*DW-1}px;background:${col.bg};color:${col.fg}" title="${esc(e.activity_type)}${e.location_city?' · '+esc(e.location_city):''}" onmousedown="event.stopPropagation()" onclick="OWIA_VIEWS.entryForm('${e.id}')">${esc(e.location_city||'')}</div>`;
       }).join('');
-      return `<div class="dg-r"><div class="dg-name" title="${esc(p.full_name)}">${esc(p.full_name)}</div><div class="dg-track" style="width:${trackW}px;background-image:${gl};background-size:${DW}px 100%" onmousedown="OWIA_VIEWS.dgDown(event,'${p.id}')">${bars}</div></div>`;
+      return `<div class="dg-r"><div class="dg-name" title="${esc(p.full_name)}">${esc(p.full_name)} <span class="muted small">· ${esc(p.role||'')}</span></div><div class="dg-track" style="width:${trackW}px;background-image:${gl};background-size:${DW}px 100%" onmousedown="OWIA_VIEWS.dgDown(event,'${p.id}')">${bars}</div></div>`;
+    };
+    const rows=groupKeys.map(sp=>{
+      const hdr=`<div class="dg-r dg-grp"><div class="dg-gname"><span class="dg-dot" style="background:${sportColors[sp]||'#888'}"></span>${esc(sp)}<span class="muted small" style="margin-left:6px;font-weight:400">${groups[sp].length}</span></div><div class="dg-gband" style="width:${trackW}px"></div></div>`;
+      return hdr+groups[sp].slice().sort((a,b)=>a.full_name.localeCompare(b.full_name)).map(personRow).join('');
     }).join('');
     el.innerHTML = `<div class="view-head"><h2 class="view-title">Whereabouts</h2><button class="btn-add" onclick="OWIA_VIEWS.entryForm()"><i class="ti ti-plus"></i>Add entry</button></div>
       <div class="grid-controls"><label class="inline-lbl">Sport</label><select class="inline-sel" onchange="OWIA_VIEWS.seasonGrid(this.value)">${sportOpts}</select>
