@@ -220,7 +220,8 @@ const OWIA_VIEWS = (function () {
   async function personForm(id){
     const [sports,people]=await Promise.all([D.listSports(), id?D.listPeople():Promise.resolve([])]);
     const p = id ? (people.find(x=>x.id===id)||{}) : {};
-    const roleOpts=ROLES.map(r=>`<option ${p.role===r?'selected':''}>${r}</option>`).join('');
+    const roleList=(p.role && !ROLES.includes(p.role))?[p.role].concat(ROLES):ROLES;
+    const roleOpts=roleList.map(r=>`<option ${p.role===r?'selected':''}>${esc(r)}</option>`).join('');
     const sportOpts=`<option value="">— sport —</option>`+sports.map(s=>`<option ${p.sport===s.name?'selected':''}>${esc(s.name)}</option>`).join('');
     showModal(`
       <div class="modal-head"><h3>${id?'Edit person':'Add athlete / staff'}</h3><button onclick="OWIA_VIEWS.closeModal()" aria-label="Close">×</button></div>
