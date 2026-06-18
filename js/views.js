@@ -20,6 +20,9 @@ const OWIA_VIEWS = (function () {
   function isoOf(c){ return c ? (ISO[c] || c.slice(0,2).toUpperCase()) : ''; }
   const today0 = () => { const t=new Date(); t.setHours(0,0,0,0); return t; };
   function asDate(s){ return new Date(s+'T00:00:00'); }
+  const ROLES=['Athlete','Head Coach','Coach','Assistant Coach','Guide','Physiotherapist','S&C','Performance Manager','Medical','Nutrition','Sport Psychologist','High Performance Director','Sport Services'];
+  function showModal(html){ document.getElementById('modal-root').innerHTML=`<div class="modal-overlay" onclick="OWIA_VIEWS.closeModal(event)"><div class="modal" onclick="event.stopPropagation()">${html}</div></div>`; }
+  function closeModal(ev){ if(ev && ev.target!==ev.currentTarget) return; document.getElementById('modal-root').innerHTML=''; }
 
   // ── Dashboard ─────────────────────────────────────────────────────────────────
   async function dashboard(){
@@ -192,16 +195,62 @@ const OWIA_VIEWS = (function () {
     const people=await D.listPeople();
     const groups={};
     people.forEach(p=>{ (groups[p.sport||'—']=groups[p.sport||'—']||[]).push(p); });
-    el.innerHTML = title('Roster') +
-      Object.keys(groups).map(sport=>`<div class="panel">
-        <p class="ph">${esc(sport)} <span class="muted small">· ${groups[sport].length}</span></p>
-        ${groups[sport].map(p=>`<div class="row-line">
+    const head=`<div class="view-head"><h2 class="view-title">Roster</h2>
+      <button class="btn-add" onclick="OWIA_VIEWS.personForm()"><i class="ti ti-plus"></i>Add athlete / staff</button></div>`;
+    if(!people.length){
+      el.innerHTML=head+'<div class="panel"><div class="empty">No people yet. Click “Add athlete / staff” to create the first one.</div></div>';
+      return;
+    }
+    el.innerHTML = head + Object.keys(groups).map(sport=>`<div class="panel">
+        <p class="ph"><i class="ti ti-flag"></i>${esc(sport)} <span class="muted small">· ${groups[sport].length}</span></p>
+        ${groups[sport].map(p=>`<div class="row-line clickable" onclick="OWIA_VIEWS.personForm('${p.id}')">
           <span class="avatar">${esc((p.full_name||'').split(' ').map(w=>w[0]).join('').slice(0,2))}</span>
           <span class="grow">${esc(p.full_name)} <span class="muted small">· ${esc(p.role)}</span></span>
           ${p.squad?`<span class="pill muted">${esc(p.squad)}</span>`:''}
           <span class="muted small">${esc(p.home_base||'')}</span>
+          <i class="ti ti-edit muted"></i>
         </div>`).join('')}
       </div>`).join('');
+  }
+
+  async function personForm(id){
+    const [sports,people]=await Promise.all([D.listSports(), id?D.listPeople():Promise.resolve([])]);
+    const p = id ? (people.find(x=>x.id===id)||{}) : {};
+    const roleOpts=ROLES.map(r=>`<option ${p.role===r?'selected':''}>${r}</option>`).join('');
+    const sportOpts=`<option value="">— sport —</option>`+sports.map(s=>`<option ${p.sport===s.name?'selected':''}>${esc(s.name)}</option>`).join('');
+    showModal(`
+      <div class="modal-head"><h3>${id?'Edit person':'Add athlete / staff'}</h3><button onclick="OWIA_VIEWS.closeModal()" aria-label="Close">×</button></div>
+      <label>Full name</label><input id="pf-name" value="${esc(p.full_name||'')}">
+      <label>Role</label><select id="pf-role">${roleOpts}</select>
+      <label>Sport</label><select id="pf-sport">${sportOpts}</select>
+      <label>Squad (optional)</label><input id="pf-squad" value="${esc(p.squad||'')}" placeholder="e.g. Podium">
+      <label>Home base (optional)</label><input id="pf-home" value="${esc(p.home_base||'')}" placeholder="e.g. Mt Buller, VIC">
+      <div id="pf-err" class="error"></div>
+      <div class="modal-actions">
+        ${id?`<button class="btn-danger-sm" onclick="OWIA_VIEWS.removePerson('${id}')">Delete</button>`:''}
+        <button class="ghost" onclick="OWIA_VIEWS.closeModal()">Cancel</button>
+        <button class="btn-primary-sm" onclick="OWIA_VIEWS.submitPerson('${id||''}')">Save</button>
+      </div>`);
+  }
+
+  async function submitPerson(id){
+    const full_name=document.getElementById('pf-name').value.trim();
+    const err=document.getElementById('pf-err');
+    if(!full_name){ err.textContent='Please enter a name.'; err.style.display='block'; return; }
+    const e=await D.savePerson({ id:id||undefined, full_name,
+      role:document.getElementById('pf-role').value,
+      sport:document.getElementById('pf-sport').value,
+      squad:document.getElementById('pf-squad').value.trim(),
+      home_base:document.getElementById('pf-home').value.trim() });
+    if(e){ err.textContent='Could not save: '+(e.message||e); err.style.display='block'; return; }
+    closeModal(); roster();
+  }
+
+  async function removePerson(id){
+    if(!confirm('Remove this person? This cannot be undone.')) return;
+    const e=await D.deletePerson(id);
+    if(e){ alert('Could not delete: '+(e.message||e)); return; }
+    closeModal(); roster();
   }
 
   // ── Reporting ─────────────────────────────────────────────────────────────────
@@ -221,5 +270,5 @@ const OWIA_VIEWS = (function () {
       <p class="muted small">More reports (travel days per athlete, coverage gaps) land as the schedule data is migrated.</p>`;
   }
 
-  return { dashboard, travel, openTrip, budget, roster, reporting };
+  return { dashboard, travel, openTrip, budget, roster, reporting, personForm, submitPerson, removePerson, closeModal };
 })();

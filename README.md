@@ -70,6 +70,8 @@ SCHEMA.md               data model overview
 - [x] Budget & spend module (per-sport bars, rolled up from trip costs)
 - [x] Roster (list by sport)
 - [x] Reporting (spend by sport; more once schedule data is migrated)
-- [ ] Connect live Supabase (needs your project keys)
+- [x] Connect live Supabase (config.js set)
+- [x] Add / edit / delete people (saves to the live database)
+- [ ] Add / edit trips & schedule entries
 - [ ] Data migration (real people + existing schedule)
 - [ ] *Later:* file storage → File sharing, document attachments, Communications

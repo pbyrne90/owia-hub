@@ -80,5 +80,25 @@ const OWIA_DATA = (function () {
     });
   }
 
-  return { isDemo, listSports, listActivityTypes, listPeople, listTrips, getTrip, listEntries, budgetBySport };
+  // ── Write: people ────────────────────────────────────────────────────────────
+  async function savePerson(p) {
+    if (DEMO) {
+      if (p.id) { const i=S.people.findIndex(x=>x.id===p.id); if(i>=0) S.people[i]={...S.people[i],...p}; }
+      else { S.people.push({ ...p, id: 'demo-'+Date.now() }); }
+      return null;
+    }
+    const sports = await listSports();
+    const sp = sports.find(s => s.name === p.sport);
+    const row = { full_name:p.full_name, role:p.role, squad:p.squad||null, home_base:p.home_base||null, sport_id: sp?sp.id:null };
+    const res = p.id ? await db.from('people').update(row).eq('id', p.id) : await db.from('people').insert(row);
+    return res.error;
+  }
+
+  async function deletePerson(id) {
+    if (DEMO) { const i=S.people.findIndex(x=>x.id===id); if(i>=0) S.people.splice(i,1); return null; }
+    const res = await db.from('people').delete().eq('id', id);
+    return res.error;
+  }
+
+  return { isDemo, listSports, listActivityTypes, listPeople, listTrips, getTrip, listEntries, budgetBySport, savePerson, deletePerson };
 })();

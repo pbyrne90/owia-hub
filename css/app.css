@@ -113,3 +113,22 @@ header .right{margin-left:auto;display:flex;align-items:center;gap:12px;font-siz
 
 /* Avatars */
 .avatar{width:30px;height:30px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* View header with action button */
+.view-head{display:flex;align-items:center;margin-bottom:20px}
+.view-head .view-title{margin-bottom:0}
+.btn-add{margin-left:auto;background:var(--accent);color:#fff;border:0;border-radius:var(--radius-sm);padding:8px 14px;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn-add:hover{background:#124c85}
+.btn-add .ti{font-size:16px}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:2000;padding:20px}
+.modal{background:var(--surface);border-radius:var(--radius);width:100%;max-width:460px;padding:20px 22px;max-height:90vh;overflow:auto;box-shadow:0 12px 50px rgba(0,0,0,.18)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.modal-head h3{font-size:16px;font-weight:600}
+.modal-head button{background:none;border:0;font-size:22px;color:var(--muted);cursor:pointer;line-height:1}
+.modal select{width:100%;padding:10px 12px;margin-bottom:14px;border-radius:var(--radius-sm);border:0.5px solid var(--line2);background:var(--surface);color:var(--text);font-size:14px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.btn-primary-sm{background:var(--accent);color:#fff;border:0;border-radius:var(--radius-sm);padding:8px 14px;font-size:13px;font-weight:500;cursor:pointer}
+.btn-primary-sm:hover{background:#124c85}
+.btn-danger-sm{margin-right:auto;background:#FCEBEB;color:#A32D2D;border:0;border-radius:var(--radius-sm);padding:8px 14px;font-size:13px;font-weight:500;cursor:pointer}
