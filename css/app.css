@@ -152,6 +152,29 @@ header .right{margin-left:auto;display:flex;align-items:center;gap:12px;font-siz
 /* Avatars */
 .avatar{width:30px;height:30px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 
+/* ── Mobile ─────────────────────────────────────────────────────────────────── */
+@media (max-width:760px){
+  header{height:auto;min-height:54px;flex-wrap:wrap;gap:8px;padding:8px 14px}
+  header h1{font-size:15px}
+  header .right{gap:8px}
+  #who{display:none}                       /* email hidden on small screens */
+  .layout{flex-direction:column;min-height:0}
+  .sidebar{width:auto;flex-direction:row;overflow-x:auto;gap:6px;padding:8px 10px;
+    border-right:0;border-bottom:0.5px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:5}
+  .nav-item{flex:0 0 auto;white-space:nowrap;padding:8px 12px}
+  .view{padding:16px 14px;max-width:100%}
+  .view-title{font-size:19px}
+  .view-head{flex-wrap:wrap;gap:10px}
+  .view-head .btn-add{margin-left:0}
+  .grid-controls{flex-wrap:wrap}
+  .form-2{grid-template-columns:1fr}       /* stack paired fields */
+  .form-4{grid-template-columns:1fr 1fr}   /* cost fields 2-up */
+  .modal{max-width:100%;padding:18px 16px}
+  .two-col{grid-template-columns:1fr}
+  .cov-row{grid-template-columns:1.4fr 1fr 1fr 1fr}
+  .dg-name,.dg-corner,.dg-gname{flex-basis:108px}
+}
+
 /* View header with action button */
 .view-head{display:flex;align-items:center;margin-bottom:20px}
 .view-head .view-title{margin-bottom:0}
