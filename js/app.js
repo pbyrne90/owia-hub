@@ -5,6 +5,7 @@ const OWIA_APP = (function () {
     { id: 'dashboard', label: 'Dashboard',          icon: 'layout-dashboard' },
     { id: 'travel',    label: 'Travel & logistics', icon: 'plane' },
     { id: 'seasonGrid',label: 'Season grid',        icon: 'layout-grid' },
+    { id: 'worldMap',  label: 'World map',          icon: 'world' },
     { id: 'budget',    label: 'Travel budget',      icon: 'coin' },
     { id: 'roster',    label: 'Roster',             icon: 'users' },
     { id: 'reporting', label: 'Reporting',          icon: 'chart-bar' },

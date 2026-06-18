@@ -434,6 +434,56 @@ const OWIA_VIEWS = (function () {
     closeModal(); seasonGrid();
   }
 
+  // ── World map (live whereabouts on a chosen date) ────────────────────────────
+  let mapObj=null;
+  function geocode(city,country){
+    const G=window.OWIA_GEO||{};
+    const tk=[];
+    if(city) tk.push(city.toLowerCase().trim());
+    if(city&&country) tk.push((city+', '+country).toLowerCase().trim());
+    if(country) tk.push(country.toLowerCase().trim());
+    for(const k of tk){ if(G[k]) return G[k]; }
+    return null;
+  }
+  async function worldMap(dateStr){
+    const el=mount();
+    const today=new Date().toISOString().slice(0,10);
+    const date=dateStr||today;
+    if(mapObj){ try{mapObj.remove();}catch(_){} mapObj=null; }
+    el.innerHTML = `<div class="view-head"><h2 class="view-title">World map</h2></div>
+      <div class="grid-controls"><label class="inline-lbl">On date</label>
+        <input type="date" class="inline-sel" value="${date}" onchange="OWIA_VIEWS.worldMap(this.value)">
+        <span class="muted small" id="map-count"></span></div>
+      <div id="map" style="height:520px;border-radius:var(--radius);border:0.5px solid var(--line)"></div>
+      <div id="map-unlocated"></div>`;
+    if(!window.L){ document.getElementById('map').innerHTML='<div class="empty">Map library didn’t load (needs internet) — try again.</div>'; return; }
+    mapObj=L.map('map',{worldCopyJump:true,scrollWheelZoom:false}).setView([25,15],2);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap, © CARTO',maxZoom:10}).addTo(mapObj);
+    const [entries,people]=await Promise.all([D.listEntries(),D.listPeople()]);
+    const byId={}; people.forEach(p=>byId[p.id]=p);
+    const active=entries.filter(e=>e.start_date<=date && date<=e.end_date && e.activity_type!=='Break');
+    const groups={}; const unlocated=[];
+    active.forEach(e=>{
+      const nm=(byId[e.person_id]||{}).full_name||'';
+      const g=geocode(e.location_city,e.location_country);
+      if(!g){ unlocated.push({nm, loc:(e.location_city||'')+(e.location_country?', '+e.location_country:'')}); return; }
+      const key=(e.location_city||'')+'|'+(e.location_country||'');
+      (groups[key]=groups[key]||{lat:g[0],lng:g[1],city:e.location_city,country:e.location_country,people:[]}).people.push(nm);
+    });
+    const keys=Object.keys(groups);
+    const cnt=document.getElementById('map-count'); if(cnt) cnt.textContent=`${active.length} away · ${keys.length} location${keys.length===1?'':'s'}`;
+    const bounds=[];
+    keys.forEach(k=>{
+      const g=groups[k]; bounds.push([g.lat,g.lng]);
+      L.circleMarker([g.lat,g.lng],{radius:7+Math.min(14,g.people.length*2),color:'#1a56db',weight:1,fillColor:'#1a56db',fillOpacity:.55})
+        .addTo(mapObj)
+        .bindPopup(`<strong>${esc(g.city||'')}${g.country?', '+esc(g.country):''}</strong><br>${g.people.map(esc).join('<br>')}`);
+    });
+    setTimeout(()=>{ if(!mapObj) return; mapObj.invalidateSize(); if(bounds.length){ try{mapObj.fitBounds(bounds,{padding:[40,40],maxZoom:6});}catch(_){} } },60);
+    const ul=document.getElementById('map-unlocated');
+    if(ul && unlocated.length){ ul.innerHTML=`<div class="panel" style="margin-top:14px"><p class="ph"><i class="ti ti-map-pin-off"></i>Not shown on map — location not recognised (${unlocated.length})</p>${unlocated.map(u=>`<div class="row-line"><span class="grow">${esc(u.nm)}</span><span class="muted small">${esc(u.loc)}</span></div>`).join('')}</div>`; }
+  }
+
   // ── Reporting ─────────────────────────────────────────────────────────────────
   async function reporting(){
     const el=mount();
@@ -451,5 +501,5 @@ const OWIA_VIEWS = (function () {
       <p class="muted small">More reports (travel days per athlete, coverage gaps) land as the schedule data is migrated.</p>`;
   }
 
-  return { dashboard, travel, openTrip, budget, roster, reporting, seasonGrid, cellClick, entryForm, submitEntry, removeEntry, personForm, submitPerson, removePerson, tripForm, submitTrip, removeTrip, closeModal };
+  return { dashboard, travel, openTrip, budget, roster, reporting, seasonGrid, cellClick, entryForm, submitEntry, removeEntry, worldMap, personForm, submitPerson, removePerson, tripForm, submitTrip, removeTrip, closeModal };
 })();
