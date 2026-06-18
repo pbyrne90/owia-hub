@@ -135,11 +135,12 @@ const OWIA_VIEWS = (function () {
         </div>
       </div>
       <div class="panel">
-        <p class="ph"><i class="ti ti-route"></i>Itinerary</p>
+        <p class="ph"><i class="ti ti-route"></i>Itinerary<button class="btn-add" style="margin-left:auto" onclick="OWIA_VIEWS.legForm('${trip.id}')"><i class="ti ti-plus"></i>Add leg</button></p>
         ${legs.length?legs.map(l=>`<div class="leg">
           <span class="leg-ic"><i class="ti ti-${legIcon[l.kind]||'point'}"></i></span>
           <span class="grow"><div>${esc(l.title)}</div><div class="muted small">${esc(l.detail||'')}${l.depart_local?(' · '+esc(l.depart_local)+(l.arrive_local?' → '+esc(l.arrive_local):'')):''}</div></span>
-        </div>`).join(''):'<p class="muted">No itinerary added yet.</p>'}
+          <span class="lact"><i class="ti ti-pencil" title="Edit" onclick="OWIA_VIEWS.legForm('${trip.id}','${l.id}')"></i><i class="ti ti-trash" title="Delete" onclick="OWIA_VIEWS.removeLeg('${trip.id}','${l.id}')"></i></span>
+        </div>`).join(''):'<p class="muted">No itinerary added yet — click “Add leg”.</p>'}
       </div>
       <div class="panel">
         <p class="ph"><i class="ti ti-users"></i>Travelling party · ${travellers.length}</p>
@@ -344,6 +345,74 @@ const OWIA_VIEWS = (function () {
     closeModal(); travel();
   }
 
+  // ── Itinerary legs ───────────────────────────────────────────────────────────
+  async function legForm(tripId, id){
+    let leg={};
+    if(id){ const d=await D.getTrip(tripId); leg=(d.legs||[]).find(x=>x.id===id)||{}; }
+    const kindOpts=['flight','transfer','accommodation','other'].map(k=>`<option ${leg.kind===k?'selected':''}>${k}</option>`).join('');
+    showModal(`
+      <div class="modal-head"><h3>${id?'Edit leg':'Add itinerary leg'}</h3><button onclick="OWIA_VIEWS.closeModal()" aria-label="Close">×</button></div>
+      <label>Type</label><select id="lf-kind">${kindOpts}</select>
+      <label>Title</label><input id="lf-title" value="${esc(leg.title||'')}" placeholder="e.g. Sydney → Helsinki">
+      <label>Detail</label><input id="lf-detail" value="${esc(leg.detail||'')}" placeholder="e.g. QF/AY 5012 · via Doha">
+      <div class="form-2">
+        <div><label>Depart</label><input id="lf-dep" value="${esc(leg.depart_local||'')}" placeholder="SYD 14:20 AEDT"></div>
+        <div><label>Arrive</label><input id="lf-arr" value="${esc(leg.arrive_local||'')}" placeholder="HEL 06:05 (+1d)"></div>
+      </div>
+      <label>Date</label><input id="lf-date" type="date" value="${esc(leg.on_date||'')}">
+      <div id="lf-err" class="error"></div>
+      <div class="modal-actions">
+        ${id?`<button class="btn-danger-sm" onclick="OWIA_VIEWS.removeLeg('${tripId}','${id}')">Delete</button>`:''}
+        <button class="ghost" onclick="OWIA_VIEWS.closeModal()">Cancel</button>
+        <button class="btn-primary-sm" onclick="OWIA_VIEWS.submitLeg('${tripId}','${id||''}')">Save</button>
+      </div>`);
+  }
+  async function submitLeg(tripId, id){
+    const title=document.getElementById('lf-title').value.trim();
+    const err=document.getElementById('lf-err');
+    if(!title){ err.textContent='Please enter a title.'; err.style.display='block'; return; }
+    let sort=0;
+    if(!id){ const d=await D.getTrip(tripId); sort=(d.legs||[]).length; }
+    const e=await D.saveLeg({ id:id||undefined, trip_id:tripId, kind:document.getElementById('lf-kind').value, title,
+      detail:document.getElementById('lf-detail').value.trim(), depart_local:document.getElementById('lf-dep').value.trim(),
+      arrive_local:document.getElementById('lf-arr').value.trim(), on_date:document.getElementById('lf-date').value||null, sort_order:sort });
+    if(e){ err.textContent='Could not save: '+(e.message||e); err.style.display='block'; return; }
+    closeModal(); openTrip(tripId);
+  }
+  async function removeLeg(tripId, id){
+    if(!confirm('Delete this itinerary item?')) return;
+    const e=await D.deleteLeg(id);
+    if(e){ alert('Could not delete: '+(e.message||e)); return; }
+    closeModal(); openTrip(tripId);
+  }
+
+  // ── Coverage planner ─────────────────────────────────────────────────────────
+  async function coveragePlanner(){
+    const el=mount();
+    const rows=await D.coverage();
+    const gaps=rows.reduce((a,r)=>a+(r.physio.length?0:1)+(r.snc.length?0:1)+(r.medical.length?0:1),0);
+    const covered=rows.filter(r=>r.physio.length&&r.snc.length&&r.medical.length).length;
+    const cell=(tid,names)=> names.length
+      ? `<div class="cov-cell ok" onclick="OWIA_VIEWS.tripForm('${tid}')">${names.map(n=>`<span class="cov-name">${esc(n)}</span>`).join(', ')}</div>`
+      : `<div class="cov-cell gap" onclick="OWIA_VIEWS.tripForm('${tid}')"><span class="cov-gap"><i class="ti ti-alert-triangle"></i>Assign</span></div>`;
+    const head=`<div class="view-head"><h2 class="view-title">Coverage planner</h2></div>
+      <div class="kpis" style="max-width:520px">
+        <div class="mc"><div class="lab">Camps &amp; comps</div><div class="num">${rows.length}</div></div>
+        <div class="mc"><div class="lab">Fully covered</div><div class="num">${covered}</div></div>
+        <div class="mc"><div class="lab">Coverage gaps</div><div class="num ${gaps?'danger':''}">${gaps}</div></div>
+      </div>`;
+    if(!rows.length){ el.innerHTML=head+'<div class="panel"><div class="empty">No trips yet — add a trip first.</div></div>'; return; }
+    const grid=`<div class="cov-grid">
+      <div class="cov-row cov-h"><div class="cov-evt">Event</div><div class="cov-cell">Physio</div><div class="cov-cell">S&amp;C</div><div class="cov-cell">Medical</div></div>
+      ${rows.map(r=>`<div class="cov-row">
+        <div class="cov-evt"><div class="e1">${esc(r.trip.name)}</div><div class="e2">${esc(r.trip.sport||'')}${r.trip.start_date?' · '+ds(r.trip.start_date):''}</div></div>
+        ${cell(r.trip.id,r.physio)}${cell(r.trip.id,r.snc)}${cell(r.trip.id,r.medical)}
+      </div>`).join('')}
+    </div>
+    <div class="legend" style="margin-top:12px"><span><span class="sw" style="background:#9FE1CB"></span>Covered</span><span><span class="sw" style="background:#F7C1C1"></span>Gap — click to assign on the trip</span></div>`;
+    el.innerHTML = head + grid;
+  }
+
   // ── Season grid (every person × month, coloured by activity) ─────────────────
   let gridSport='', gridCache={entries:[]};
   async function seasonGrid(sport){
@@ -501,5 +570,5 @@ const OWIA_VIEWS = (function () {
       <p class="muted small">More reports (travel days per athlete, coverage gaps) land as the schedule data is migrated.</p>`;
   }
 
-  return { dashboard, travel, openTrip, budget, roster, reporting, seasonGrid, cellClick, entryForm, submitEntry, removeEntry, worldMap, personForm, submitPerson, removePerson, tripForm, submitTrip, removeTrip, closeModal };
+  return { dashboard, travel, openTrip, budget, roster, reporting, seasonGrid, cellClick, entryForm, submitEntry, removeEntry, worldMap, coveragePlanner, personForm, submitPerson, removePerson, tripForm, submitTrip, removeTrip, legForm, submitLeg, removeLeg, closeModal };
 })();

@@ -7,6 +7,7 @@ const OWIA_APP = (function () {
     { id: 'seasonGrid',label: 'Season grid',        icon: 'layout-grid' },
     { id: 'worldMap',  label: 'World map',          icon: 'world' },
     { id: 'budget',    label: 'Travel budget',      icon: 'coin' },
+    { id: 'coveragePlanner', label: 'Coverage',     icon: 'shield-check' },
     { id: 'roster',    label: 'Roster',             icon: 'users' },
     { id: 'reporting', label: 'Reporting',          icon: 'chart-bar' },
   ];

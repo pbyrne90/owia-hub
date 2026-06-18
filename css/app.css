@@ -111,6 +111,26 @@ header .right{margin-left:auto;display:flex;align-items:center;gap:12px;font-siz
 .empty{color:var(--muted);font-size:13px;text-align:center;padding:20px 8px}
 .alert{display:flex;gap:8px;align-items:flex-start;background:#FCEBEB;border:0.5px solid #F09595;color:#A32D2D;border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:14px;font-size:13px}
 
+/* Itinerary leg actions */
+.leg .lact{display:flex;gap:10px;color:var(--muted);flex-shrink:0;align-items:center}
+.leg .lact i{cursor:pointer;font-size:16px}
+.leg .lact i:hover{color:var(--text)}
+
+/* Coverage planner */
+.cov-grid{background:var(--surface);border:0.5px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.cov-row{display:grid;grid-template-columns:1.7fr 1fr 1fr 1fr}
+.cov-row+.cov-row{border-top:0.5px solid var(--line)}
+.cov-h .cov-cell,.cov-h .cov-evt{font-size:11px;color:var(--muted);background:var(--surface2);cursor:default}
+.cov-evt{padding:11px 12px;border-right:0.5px solid var(--line)}
+.cov-evt .e1{font-size:13px;color:var(--text);font-weight:500}
+.cov-evt .e2{font-size:11px;color:var(--muted)}
+.cov-cell{padding:10px;border-right:0.5px solid var(--line);display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px}
+.cov-cell:last-child{border-right:0}
+.cov-cell.ok{background:#E1F5EE}
+.cov-cell.gap{background:#FCEBEB}
+.cov-name{color:#0F6E56}
+.cov-gap{color:#A32D2D;font-weight:500;display:flex;align-items:center;gap:5px}
+
 /* Avatars */
 .avatar{width:30px;height:30px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 

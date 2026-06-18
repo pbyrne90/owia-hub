@@ -77,6 +77,8 @@ SCHEMA.md               data model overview
 - [x] Add / edit / delete schedule entries
 - [x] Season grid (person × month, coloured by activity; click to add/edit)
 - [x] World map (live whereabouts on a chosen date; Leaflet + 241-location geocoder)
-- [ ] Trip itinerary (legs) editor
+- [x] Trip itinerary (legs) editor
+- [x] Coverage planner (physio/S&C/medical per camp & comp; gap flags)
+- [ ] Visa & passport alerts (needs passport fields on profiles) — next
 - [ ] Schedule data migration
 - [ ] *Later:* file storage → File sharing, document attachments, Communications

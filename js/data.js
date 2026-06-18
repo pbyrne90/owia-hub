@@ -155,5 +155,48 @@ const OWIA_DATA = (function () {
     return res.error;
   }
 
-  return { isDemo, listSports, listActivityTypes, listPeople, listTrips, getTrip, listEntries, budgetBySport, savePerson, deletePerson, saveTrip, deleteTrip, saveEntry, deleteEntry };
+  // ── Write: itinerary legs ────────────────────────────────────────────────────
+  async function saveLeg(l) {
+    if (DEMO) { (S.trip_legs[l.trip_id]=S.trip_legs[l.trip_id]||[]).push(l); return null; }
+    const row = { trip_id:l.trip_id, kind:l.kind, title:l.title, detail:l.detail||null,
+      from_location:l.from_location||null, to_location:l.to_location||null,
+      depart_local:l.depart_local||null, arrive_local:l.arrive_local||null,
+      on_date:l.on_date||null, sort_order:l.sort_order||0 };
+    const res = l.id ? await db.from('trip_legs').update(row).eq('id', l.id) : await db.from('trip_legs').insert(row);
+    return res.error;
+  }
+  async function deleteLeg(id) {
+    if (DEMO) return null;
+    const res = await db.from('trip_legs').delete().eq('id', id);
+    return res.error;
+  }
+
+  // ── Derived: coverage per trip (support staff by discipline) ─────────────────
+  async function coverage() {
+    const trips = await listTrips();
+    let rows = [];
+    if (DEMO) {
+      rows = Object.entries(S.trip_travellers||{}).flatMap(([tid,arr]) => arr.map(a => {
+        const p = S.people.find(pp=>pp.full_name===a.name) || {};
+        return { trip_id: tid, name: a.name, role: p.role };
+      }));
+    } else {
+      const { data } = await db.from('trip_travellers').select('trip_id, person:people(full_name, role)');
+      rows = (data||[]).map(x => ({ trip_id: x.trip_id, name: x.person&&x.person.full_name, role: x.person&&x.person.role }));
+    }
+    const disc = role => {
+      const r = (role||'').toLowerCase();
+      if (r.indexOf('physio')>=0) return 'physio';
+      if (r.indexOf('s&c')>=0 || r.indexOf('strength')>=0) return 'snc';
+      if (r.indexOf('medical')>=0) return 'medical';
+      return null;
+    };
+    return trips.map(t => {
+      const g = { physio:[], snc:[], medical:[] };
+      rows.filter(r=>r.trip_id===t.id).forEach(r => { const d=disc(r.role); if(d) g[d].push(r.name); });
+      return { trip: t, ...g };
+    });
+  }
+
+  return { isDemo, listSports, listActivityTypes, listPeople, listTrips, getTrip, listEntries, budgetBySport, savePerson, deletePerson, saveTrip, deleteTrip, saveEntry, deleteEntry, saveLeg, deleteLeg, coverage };
 })();
