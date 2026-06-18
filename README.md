@@ -75,7 +75,7 @@ SCHEMA.md               data model overview
 - [x] Add / edit / delete trips (core fields, costs, travelling party)
 - [x] People migration script (supabase/migrate_people.sql — 126 people)
 - [x] Add / edit / delete schedule entries
-- [x] Season grid (person × month, coloured by activity; click to add/edit)
+- [x] Whereabouts day grid (Excel-style person × day, drag to add, click bar to edit; OWIA colour palette)
 - [x] World map (live whereabouts on a chosen date; Leaflet + 241-location geocoder)
 - [x] Trip itinerary (legs) editor
 - [x] Coverage planner (physio/S&C/medical per camp & comp; gap flags)

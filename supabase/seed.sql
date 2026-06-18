@@ -3,15 +3,15 @@
 -- hub data / spreadsheet.
 
 insert into activity_types (name, bg, fg, display_order) values
-  ('Event Training',                        '#FFD966', '#000000', 1),
+  ('Event Training',                        '#00B050', '#FFFFFF', 1),
   ('Event Competition Days',                '#FF0000', '#FFFFFF', 2),
-  ('Travel Days',                           '#EF9F27', '#000000', 3),  -- recoloured from #FFD700 so it no longer clashes with Event Training
-  ('Training Camps',                        '#2E75B6', '#FFFFFF', 4),
-  ('Break',                                 '#D9D9D9', '#595959', 5),
-  ('Overnight',                             '#7030A0', '#FFFFFF', 6),
-  ('SA/OWIA/NSWIS/VIS Awards & Inductions', '#70AD47', '#FFFFFF', 7),
-  ('Quarantine',                            '#C55A11', '#FFFFFF', 8),
-  ('Support Staff / Physio Coverage',       '#00B0F0', '#000000', 9)
+  ('Travel Days',                           '#FFFF00', '#000000', 3),
+  ('Training Camps',                        '#00B0F0', '#000000', 4),
+  ('Break',                                 '#BFBFBF', '#000000', 5),
+  ('Overnight',                             '#E0218A', '#FFFFFF', 6),
+  ('SA/OWIA/NSWIS/VIS Awards & Inductions', '#7030A0', '#FFFFFF', 7),
+  ('Quarantine',                            '#C00000', '#FFFFFF', 8),
+  ('Support Staff / Physio Coverage',       '#0070C0', '#FFFFFF', 9)
 on conflict (name) do nothing;
 
 insert into sports (name, display_order, color, travel_budget) values

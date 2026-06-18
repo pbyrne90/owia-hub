@@ -413,44 +413,68 @@ const OWIA_VIEWS = (function () {
     el.innerHTML = head + grid;
   }
 
-  // ── Season grid (every person × month, coloured by activity) ─────────────────
-  let gridSport='', gridCache={entries:[]};
+  // ── Whereabouts day grid (Excel-style: people × days, drag to add) ───────────
+  let gridSport='', dgDrag=null, DGI={start:new Date(2026,4,1),days:365,dw:24,color:{}};
+  function dgDate(idx){ const d=new Date(DGI.start); d.setDate(d.getDate()+idx); return d.toISOString().slice(0,10); }
+  function dgIdx(clientX,left){ return Math.max(0,Math.min(DGI.days-1,Math.floor((clientX-left)/DGI.dw))); }
   async function seasonGrid(sport){
     if(sport!==undefined) gridSport=sport;
     const el=mount();
     const [people,entries,acts,sports]=await Promise.all([D.listPeople(),D.listEntries(),D.listActivityTypes(),D.listSports()]);
-    const color={}; acts.forEach(a=>color[a.name]=a.bg);
-    gridCache={entries};
-    const shown = gridSport ? people.filter(p=>p.sport===gridSport) : people;
+    const color={}; acts.forEach(a=>color[a.name]={bg:a.bg,fg:a.fg});
+    const start=new Date(2026,4,1), end=new Date(2027,3,30);
+    const days=Math.round((end-start)/86400000)+1, DW=24;
+    DGI={start,days,dw:DW,color};
+    const shown=gridSport?people.filter(p=>p.sport===gridSport):people;
     const sportOpts=`<option value="">All sports</option>`+sports.map(s=>`<option ${gridSport===s.name?'selected':''}>${esc(s.name)}</option>`).join('');
-    const head=`<div class="view-head"><h2 class="view-title">Season grid</h2>
-      <button class="btn-add" onclick="OWIA_VIEWS.entryForm()"><i class="ti ti-plus"></i>Add entry</button></div>
-      <div class="grid-controls"><label class="inline-lbl">Sport</label>
-        <select class="inline-sel" onchange="OWIA_VIEWS.seasonGrid(this.value)">${sportOpts}</select>
-        <span class="muted small">Click any cell to add or edit an entry</span></div>`;
-    const header=`<div class="g-row g-head"><div class="g-name"></div>${SEASON.map(mo=>`<div class="g-cell g-mh">${mo.l}</div>`).join('')}</div>`;
+    const letters=['S','M','T','W','T','F','S'];
+    let band='',nums='',lets='',i=0;
+    while(i<days){ const d=new Date(start); d.setDate(d.getDate()+i); const m=d.getMonth(); let c=0; while(i+c<days){ const dd=new Date(start); dd.setDate(dd.getDate()+i+c); if(dd.getMonth()!==m)break; c++; } band+=`<div class="dg-m" style="width:${c*DW}px">${d.toLocaleString('en',{month:'long',year:'2-digit'})}</div>`; i+=c; }
+    for(let k=0;k<days;k++){ const d=new Date(start); d.setDate(d.getDate()+k); const we=(d.getDay()===0||d.getDay()===6); nums+=`<div class="dg-h ${we?'we':''}" style="width:${DW}px">${d.getDate()}</div>`; lets+=`<div class="dg-h ${we?'we':''}" style="width:${DW}px">${letters[d.getDay()]}</div>`; }
+    const gl=`linear-gradient(90deg, var(--line) 0 1px, transparent 1px ${DW}px)`, trackW=days*DW;
     const rows=shown.map(p=>{
-      const pe=entries.filter(e=>e.person_id===p.id);
-      return `<div class="g-row"><div class="g-name" title="${esc(p.full_name)}">${esc(p.full_name)}</div>${
-        SEASON.map(mo=>{
-          const best=dominantInMonth(pe,mo.y,mo.m);
-          if(best) return `<div class="g-cell g-fill" style="background:${color[best.activity_type]||'#ccc'}" title="${esc(best.activity_type)}${best.location_city?' · '+esc(best.location_city):''}" onclick="OWIA_VIEWS.cellClick('${p.id}',${mo.y},${mo.m})"></div>`;
-          return `<div class="g-cell g-empty" onclick="OWIA_VIEWS.cellClick('${p.id}',${mo.y},${mo.m})"></div>`;
-        }).join('')
-      }</div>`;
+      const bars=entries.filter(e=>e.person_id===p.id).map(e=>{
+        const s=Math.round((asDate(e.start_date)-start)/86400000), en=Math.round((asDate(e.end_date)-start)/86400000);
+        if(en<0||s>days-1) return '';
+        const cs=Math.max(0,s), ce=Math.min(days-1,en), col=color[e.activity_type]||{bg:'#ccc',fg:'#000'};
+        return `<div class="dg-bar" style="left:${cs*DW}px;width:${(ce-cs+1)*DW-1}px;background:${col.bg};color:${col.fg}" title="${esc(e.activity_type)}${e.location_city?' · '+esc(e.location_city):''}" onmousedown="event.stopPropagation()" onclick="OWIA_VIEWS.entryForm('${e.id}')">${esc(e.location_city||'')}</div>`;
+      }).join('');
+      return `<div class="dg-r"><div class="dg-name" title="${esc(p.full_name)}">${esc(p.full_name)}</div><div class="dg-track" style="width:${trackW}px;background-image:${gl};background-size:${DW}px 100%" onmousedown="OWIA_VIEWS.dgDown(event,'${p.id}')">${bars}</div></div>`;
     }).join('');
-    el.innerHTML = head + `<div class="grid-wrap"><div class="grid-inner">${header}${rows||'<div class="empty">No people yet — add the roster first.</div>'}</div></div>
-      <div class="legend" style="margin-top:14px">${acts.map(a=>`<span><span class="sw" style="background:${a.bg}"></span>${esc(a.name)}</span>`).join('')}</div>`;
+    el.innerHTML = `<div class="view-head"><h2 class="view-title">Whereabouts</h2><button class="btn-add" onclick="OWIA_VIEWS.entryForm()"><i class="ti ti-plus"></i>Add entry</button></div>
+      <div class="grid-controls"><label class="inline-lbl">Sport</label><select class="inline-sel" onchange="OWIA_VIEWS.seasonGrid(this.value)">${sportOpts}</select>
+      <span class="muted small">Drag across days to add · click a bar to edit</span></div>
+      <div class="dg-wrap">
+        <div class="dg-r"><div class="dg-corner"></div><div class="dg-band" style="width:${trackW}px">${band}</div></div>
+        <div class="dg-r"><div class="dg-corner"></div><div class="dg-cells" style="width:${trackW}px">${nums}</div></div>
+        <div class="dg-r"><div class="dg-corner"></div><div class="dg-cells" style="width:${trackW}px">${lets}</div></div>
+        ${rows||'<div class="empty">No people yet — add the roster first.</div>'}
+      </div>
+      <div class="legend" style="margin-top:12px">${acts.map(a=>`<span><span class="sw" style="background:${a.bg}"></span>${esc(a.name)}</span>`).join('')}</div>`;
+  }
+  function dgDown(ev, personId){
+    const track=ev.currentTarget, rect=track.getBoundingClientRect();
+    const startIdx=dgIdx(ev.clientX,rect.left);
+    const sel=document.createElement('div'); sel.className='dg-sel'; sel.style.left=(startIdx*DGI.dw)+'px'; sel.style.width=DGI.dw+'px';
+    track.appendChild(sel);
+    dgDrag={personId,startIdx,rect,sel,cur:startIdx};
+    ev.preventDefault();
+  }
+  function dgMove(ev){
+    if(!dgDrag) return;
+    const cur=dgIdx(ev.clientX,dgDrag.rect.left); dgDrag.cur=cur;
+    const a=Math.min(dgDrag.startIdx,cur), b=Math.max(dgDrag.startIdx,cur);
+    dgDrag.sel.style.left=(a*DGI.dw)+'px'; dgDrag.sel.style.width=((b-a+1)*DGI.dw)+'px';
+  }
+  function dgUp(){
+    if(!dgDrag) return;
+    const a=Math.min(dgDrag.startIdx,dgDrag.cur), b=Math.max(dgDrag.startIdx,dgDrag.cur), pid=dgDrag.personId;
+    if(dgDrag.sel&&dgDrag.sel.parentNode) dgDrag.sel.parentNode.removeChild(dgDrag.sel);
+    dgDrag=null;
+    entryForm(null,pid,dgDate(a),dgDate(b));
   }
 
-  function cellClick(personId,y,m){
-    const pe=gridCache.entries.filter(e=>e.person_id===personId);
-    const best=dominantInMonth(pe,y,m);
-    if(best) entryForm(best.id);
-    else entryForm(null, personId, `${y}-${String(m+1).padStart(2,'0')}-01`);
-  }
-
-  async function entryForm(id, prefillPerson, prefillStart){
+  async function entryForm(id, prefillPerson, prefillStart, prefillEnd){
     const [people,acts]=await Promise.all([D.listPeople(),D.listActivityTypes()]);
     let e={};
     if(id){ const all=await D.listEntries(); e=all.find(x=>x.id===id)||{}; }
@@ -463,7 +487,7 @@ const OWIA_VIEWS = (function () {
       <label>Activity type</label><select id="ef-type">${typeSel}</select>
       <div class="form-2">
         <div><label>Start date</label><input id="ef-start" type="date" value="${esc(e.start_date||prefillStart||'')}"></div>
-        <div><label>End date</label><input id="ef-end" type="date" value="${esc(e.end_date||prefillStart||'')}"></div>
+        <div><label>End date</label><input id="ef-end" type="date" value="${esc(e.end_date||prefillEnd||prefillStart||'')}"></div>
       </div>
       <div class="form-2">
         <div><label>Location city</label><input id="ef-city" value="${esc(e.location_city||'')}"></div>
@@ -570,5 +594,8 @@ const OWIA_VIEWS = (function () {
       <p class="muted small">More reports (travel days per athlete, coverage gaps) land as the schedule data is migrated.</p>`;
   }
 
-  return { dashboard, travel, openTrip, budget, roster, reporting, seasonGrid, cellClick, entryForm, submitEntry, removeEntry, worldMap, coveragePlanner, personForm, submitPerson, removePerson, tripForm, submitTrip, removeTrip, legForm, submitLeg, removeLeg, closeModal };
+  document.addEventListener('mousemove', dgMove);
+  document.addEventListener('mouseup', dgUp);
+
+  return { dashboard, travel, openTrip, budget, roster, reporting, seasonGrid, dgDown, entryForm, submitEntry, removeEntry, worldMap, coveragePlanner, personForm, submitPerson, removePerson, tripForm, submitTrip, removeTrip, legForm, submitLeg, removeLeg, closeModal };
 })();

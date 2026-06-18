@@ -4,7 +4,7 @@ const OWIA_APP = (function () {
   const NAV = [
     { id: 'dashboard', label: 'Dashboard',          icon: 'layout-dashboard' },
     { id: 'travel',    label: 'Travel & logistics', icon: 'plane' },
-    { id: 'seasonGrid',label: 'Season grid',        icon: 'layout-grid' },
+    { id: 'seasonGrid',label: 'Whereabouts',         icon: 'layout-grid' },
     { id: 'worldMap',  label: 'World map',          icon: 'world' },
     { id: 'budget',    label: 'Travel budget',      icon: 'coin' },
     { id: 'coveragePlanner', label: 'Coverage',     icon: 'shield-check' },

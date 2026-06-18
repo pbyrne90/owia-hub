@@ -111,6 +111,21 @@ header .right{margin-left:auto;display:flex;align-items:center;gap:12px;font-siz
 .empty{color:var(--muted);font-size:13px;text-align:center;padding:20px 8px}
 .alert{display:flex;gap:8px;align-items:flex-start;background:#FCEBEB;border:0.5px solid #F09595;color:#A32D2D;border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:14px;font-size:13px}
 
+/* Whereabouts day grid */
+.dg-wrap{overflow-x:auto;border:0.5px solid var(--line);border-radius:var(--radius);background:var(--surface);max-height:72vh}
+.dg-r{display:flex}
+.dg-r+.dg-r{border-top:0.5px solid var(--line)}
+.dg-name{flex:0 0 132px;position:sticky;left:0;z-index:2;background:var(--surface);border-right:0.5px solid var(--line2);font-size:12px;display:flex;align-items:center;padding:0 8px;height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dg-corner{flex:0 0 132px;position:sticky;left:0;z-index:3;background:var(--surface2);border-right:0.5px solid var(--line2)}
+.dg-track{position:relative;height:28px;cursor:crosshair}
+.dg-bar{position:absolute;top:4px;height:20px;border-radius:3px;font-size:10px;display:flex;align-items:center;padding:0 4px;overflow:hidden;white-space:nowrap;cursor:pointer;font-weight:500}
+.dg-band{display:flex;height:18px}
+.dg-m{font-size:10px;color:var(--muted);border-left:0.5px solid var(--line2);padding:2px 6px;box-sizing:border-box;white-space:nowrap;overflow:hidden}
+.dg-cells{display:flex;height:16px}
+.dg-h{font-size:9px;color:var(--muted);text-align:center;box-sizing:border-box;line-height:16px}
+.dg-h.we{background:rgba(0,0,0,.05)}
+.dg-sel{position:absolute;top:0;height:28px;background:rgba(26,86,219,.22);border:1px solid var(--accent);pointer-events:none;z-index:1}
+
 /* Itinerary leg actions */
 .leg .lact{display:flex;gap:10px;color:var(--muted);flex-shrink:0;align-items:center}
 .leg .lact i{cursor:pointer;font-size:16px}

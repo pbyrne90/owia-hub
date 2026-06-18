@@ -12,13 +12,15 @@ window.OWIA_SAMPLE = {
   ],
 
   activity_types: [
-    { name: 'Event Training',          bg: '#FFD966', fg: '#000' },
+    { name: 'Event Training',          bg: '#00B050', fg: '#fff' },
     { name: 'Event Competition Days',  bg: '#FF0000', fg: '#fff' },
-    { name: 'Travel Days',             bg: '#EF9F27', fg: '#000' },
-    { name: 'Training Camps',          bg: '#2E75B6', fg: '#fff' },
-    { name: 'Break',                   bg: '#D9D9D9', fg: '#595959' },
-    { name: 'Overnight',               bg: '#7030A0', fg: '#fff' },
-    { name: 'Support Staff / Physio Coverage', bg: '#00B0F0', fg: '#000' },
+    { name: 'Travel Days',             bg: '#FFFF00', fg: '#000' },
+    { name: 'Training Camps',          bg: '#00B0F0', fg: '#000' },
+    { name: 'Break',                   bg: '#BFBFBF', fg: '#000' },
+    { name: 'Overnight',               bg: '#E0218A', fg: '#fff' },
+    { name: 'SA/OWIA/NSWIS/VIS Awards & Inductions', bg: '#7030A0', fg: '#fff' },
+    { name: 'Quarantine',              bg: '#C00000', fg: '#fff' },
+    { name: 'Support Staff / Physio Coverage', bg: '#0070C0', fg: '#fff' },
   ],
 
   people: [
