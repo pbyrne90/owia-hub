@@ -136,5 +136,24 @@ const OWIA_DATA = (function () {
     return res.error;
   }
 
-  return { isDemo, listSports, listActivityTypes, listPeople, listTrips, getTrip, listEntries, budgetBySport, savePerson, deletePerson, saveTrip, deleteTrip };
+  // ── Write: schedule entries ──────────────────────────────────────────────────
+  async function saveEntry(e) {
+    if (DEMO) {
+      if (e.id) { const i=S.entries.findIndex(x=>x.id===e.id); if(i>=0) S.entries[i]={...S.entries[i],...e}; }
+      else { S.entries.push({ ...e, id:'demo-'+Date.now() }); }
+      return null;
+    }
+    const row = { person_id:e.person_id, activity_type:e.activity_type, start_date:e.start_date, end_date:e.end_date,
+      location_city:e.location_city||null, location_country:e.location_country||null, status:e.status, notes:e.notes||null };
+    const res = e.id ? await db.from('entries').update(row).eq('id', e.id) : await db.from('entries').insert(row);
+    return res.error;
+  }
+
+  async function deleteEntry(id) {
+    if (DEMO) { const i=S.entries.findIndex(x=>x.id===id); if(i>=0) S.entries.splice(i,1); return null; }
+    const res = await db.from('entries').delete().eq('id', id);
+    return res.error;
+  }
+
+  return { isDemo, listSports, listActivityTypes, listPeople, listTrips, getTrip, listEntries, budgetBySport, savePerson, deletePerson, saveTrip, deleteTrip, saveEntry, deleteEntry };
 })();

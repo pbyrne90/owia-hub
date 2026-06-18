@@ -74,6 +74,9 @@ SCHEMA.md               data model overview
 - [x] Add / edit / delete people (saves to the live database)
 - [x] Add / edit / delete trips (core fields, costs, travelling party)
 - [x] People migration script (supabase/migrate_people.sql — 126 people)
-- [ ] Add / edit schedule entries; trip itinerary (legs) editor
+- [x] Add / edit / delete schedule entries
+- [x] Season grid (person × month, coloured by activity; click to add/edit)
+- [ ] World map (live whereabouts) — next
+- [ ] Trip itinerary (legs) editor
 - [ ] Schedule data migration
 - [ ] *Later:* file storage → File sharing, document attachments, Communications

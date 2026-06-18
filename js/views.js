@@ -23,6 +23,19 @@ const OWIA_VIEWS = (function () {
   const ROLES=['Athlete','Head Coach','Coach','Assistant Coach','Guide','Physiotherapist','S&C','Performance Manager','Medical','Nutrition','Sport Psychologist','High Performance Director','Sport Services'];
   function showModal(html){ document.getElementById('modal-root').innerHTML=`<div class="modal-overlay" onclick="OWIA_VIEWS.closeModal(event)"><div class="modal" onclick="event.stopPropagation()">${html}</div></div>`; }
   function closeModal(ev){ if(ev && ev.target!==ev.currentTarget) return; document.getElementById('modal-root').innerHTML=''; }
+  const SEASON=[{l:'Jun 26',y:2026,m:5},{l:'Jul 26',y:2026,m:6},{l:'Aug 26',y:2026,m:7},{l:'Sep 26',y:2026,m:8},{l:'Oct 26',y:2026,m:9},{l:'Nov 26',y:2026,m:10},{l:'Dec 26',y:2026,m:11},{l:'Jan 27',y:2027,m:0},{l:'Feb 27',y:2027,m:1},{l:'Mar 27',y:2027,m:2}];
+  function dominantInMonth(entries,y,m){
+    const mStart=new Date(y,m,1), mEnd=new Date(y,m+1,0);
+    let best=null,bestDays=0;
+    entries.forEach(e=>{
+      const s=asDate(e.start_date), en=asDate(e.end_date);
+      if(en<mStart||s>mEnd) return;
+      const ovS=s<mStart?mStart:s, ovE=en>mEnd?mEnd:en;
+      const days=Math.round((ovE-ovS)/86400000)+1;
+      if(days>bestDays){ bestDays=days; best=e; }
+    });
+    return best;
+  }
 
   // ── Dashboard ─────────────────────────────────────────────────────────────────
   async function dashboard(){
@@ -331,6 +344,96 @@ const OWIA_VIEWS = (function () {
     closeModal(); travel();
   }
 
+  // ── Season grid (every person × month, coloured by activity) ─────────────────
+  let gridSport='', gridCache={entries:[]};
+  async function seasonGrid(sport){
+    if(sport!==undefined) gridSport=sport;
+    const el=mount();
+    const [people,entries,acts,sports]=await Promise.all([D.listPeople(),D.listEntries(),D.listActivityTypes(),D.listSports()]);
+    const color={}; acts.forEach(a=>color[a.name]=a.bg);
+    gridCache={entries};
+    const shown = gridSport ? people.filter(p=>p.sport===gridSport) : people;
+    const sportOpts=`<option value="">All sports</option>`+sports.map(s=>`<option ${gridSport===s.name?'selected':''}>${esc(s.name)}</option>`).join('');
+    const head=`<div class="view-head"><h2 class="view-title">Season grid</h2>
+      <button class="btn-add" onclick="OWIA_VIEWS.entryForm()"><i class="ti ti-plus"></i>Add entry</button></div>
+      <div class="grid-controls"><label class="inline-lbl">Sport</label>
+        <select class="inline-sel" onchange="OWIA_VIEWS.seasonGrid(this.value)">${sportOpts}</select>
+        <span class="muted small">Click any cell to add or edit an entry</span></div>`;
+    const header=`<div class="g-row g-head"><div class="g-name"></div>${SEASON.map(mo=>`<div class="g-cell g-mh">${mo.l}</div>`).join('')}</div>`;
+    const rows=shown.map(p=>{
+      const pe=entries.filter(e=>e.person_id===p.id);
+      return `<div class="g-row"><div class="g-name" title="${esc(p.full_name)}">${esc(p.full_name)}</div>${
+        SEASON.map(mo=>{
+          const best=dominantInMonth(pe,mo.y,mo.m);
+          if(best) return `<div class="g-cell g-fill" style="background:${color[best.activity_type]||'#ccc'}" title="${esc(best.activity_type)}${best.location_city?' · '+esc(best.location_city):''}" onclick="OWIA_VIEWS.cellClick('${p.id}',${mo.y},${mo.m})"></div>`;
+          return `<div class="g-cell g-empty" onclick="OWIA_VIEWS.cellClick('${p.id}',${mo.y},${mo.m})"></div>`;
+        }).join('')
+      }</div>`;
+    }).join('');
+    el.innerHTML = head + `<div class="grid-wrap"><div class="grid-inner">${header}${rows||'<div class="empty">No people yet — add the roster first.</div>'}</div></div>
+      <div class="legend" style="margin-top:14px">${acts.map(a=>`<span><span class="sw" style="background:${a.bg}"></span>${esc(a.name)}</span>`).join('')}</div>`;
+  }
+
+  function cellClick(personId,y,m){
+    const pe=gridCache.entries.filter(e=>e.person_id===personId);
+    const best=dominantInMonth(pe,y,m);
+    if(best) entryForm(best.id);
+    else entryForm(null, personId, `${y}-${String(m+1).padStart(2,'0')}-01`);
+  }
+
+  async function entryForm(id, prefillPerson, prefillStart){
+    const [people,acts]=await Promise.all([D.listPeople(),D.listActivityTypes()]);
+    let e={};
+    if(id){ const all=await D.listEntries(); e=all.find(x=>x.id===id)||{}; }
+    const personSel=`<option value="">— person —</option>`+people.map(p=>`<option value="${p.id}" ${(e.person_id||prefillPerson)===p.id?'selected':''}>${esc(p.full_name)}</option>`).join('');
+    const typeSel=acts.map(a=>`<option ${e.activity_type===a.name?'selected':''}>${esc(a.name)}</option>`).join('');
+    const statusOpts=['confirmed','tentative','cancelled'].map(s=>`<option value="${s}" ${(e.status||'confirmed')===s?'selected':''}>${s}</option>`).join('');
+    showModal(`
+      <div class="modal-head"><h3>${id?'Edit entry':'Add schedule entry'}</h3><button onclick="OWIA_VIEWS.closeModal()" aria-label="Close">×</button></div>
+      <label>Person</label><select id="ef-person">${personSel}</select>
+      <label>Activity type</label><select id="ef-type">${typeSel}</select>
+      <div class="form-2">
+        <div><label>Start date</label><input id="ef-start" type="date" value="${esc(e.start_date||prefillStart||'')}"></div>
+        <div><label>End date</label><input id="ef-end" type="date" value="${esc(e.end_date||prefillStart||'')}"></div>
+      </div>
+      <div class="form-2">
+        <div><label>Location city</label><input id="ef-city" value="${esc(e.location_city||'')}"></div>
+        <div><label>Country</label><input id="ef-country" value="${esc(e.location_country||'')}"></div>
+      </div>
+      <label>Status</label><select id="ef-status">${statusOpts}</select>
+      <label>Notes</label><textarea id="ef-notes" rows="2">${esc(e.notes||'')}</textarea>
+      <div id="ef-err" class="error"></div>
+      <div class="modal-actions">
+        ${id?`<button class="btn-danger-sm" onclick="OWIA_VIEWS.removeEntry('${id}')">Delete</button>`:''}
+        <button class="ghost" onclick="OWIA_VIEWS.closeModal()">Cancel</button>
+        <button class="btn-primary-sm" onclick="OWIA_VIEWS.submitEntry('${id||''}')">Save</button>
+      </div>`);
+  }
+
+  async function submitEntry(id){
+    const err=document.getElementById('ef-err');
+    const person_id=document.getElementById('ef-person').value;
+    const start_date=document.getElementById('ef-start').value;
+    const end_date=document.getElementById('ef-end').value||start_date;
+    if(!person_id){ err.textContent='Please choose a person.'; err.style.display='block'; return; }
+    if(!start_date){ err.textContent='Please set a start date.'; err.style.display='block'; return; }
+    const e=await D.saveEntry({ id:id||undefined, person_id,
+      activity_type:document.getElementById('ef-type').value, start_date, end_date,
+      location_city:document.getElementById('ef-city').value.trim(),
+      location_country:document.getElementById('ef-country').value.trim(),
+      status:document.getElementById('ef-status').value,
+      notes:document.getElementById('ef-notes').value.trim() });
+    if(e){ err.textContent='Could not save: '+(e.message||e); err.style.display='block'; return; }
+    closeModal(); seasonGrid();
+  }
+
+  async function removeEntry(id){
+    if(!confirm('Delete this entry?')) return;
+    const e=await D.deleteEntry(id);
+    if(e){ alert('Could not delete: '+(e.message||e)); return; }
+    closeModal(); seasonGrid();
+  }
+
   // ── Reporting ─────────────────────────────────────────────────────────────────
   async function reporting(){
     const el=mount();
@@ -348,5 +451,5 @@ const OWIA_VIEWS = (function () {
       <p class="muted small">More reports (travel days per athlete, coverage gaps) land as the schedule data is migrated.</p>`;
   }
 
-  return { dashboard, travel, openTrip, budget, roster, reporting, personForm, submitPerson, removePerson, tripForm, submitTrip, removeTrip, closeModal };
+  return { dashboard, travel, openTrip, budget, roster, reporting, seasonGrid, cellClick, entryForm, submitEntry, removeEntry, personForm, submitPerson, removePerson, tripForm, submitTrip, removeTrip, closeModal };
 })();
