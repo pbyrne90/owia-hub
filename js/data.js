@@ -126,12 +126,26 @@ const OWIA_DATA = (function () {
         const r2 = await db.from('trip_travellers').insert(t.travellerIds.map(pid => ({ trip_id: tripId, person_id: pid })));
         if (r2.error) return r2.error;
       }
+      // Sync schedule entries from the trip so it shows on the day grid, world map,
+      // dashboard and coverage. Trip-derived entries are replaced on every save.
+      await db.from('entries').delete().eq('trip_id', tripId);
+      if (t.travellerIds.length && t.start_date && t.end_date) {
+        const entryRows = t.travellerIds.map(pid => ({
+          person_id: pid, trip_id: tripId, activity_type: t.trip_type,
+          start_date: t.start_date, end_date: t.end_date,
+          location_city: t.destination_city||null, location_country: t.destination_country||null,
+          status: t.status,
+        }));
+        const r3 = await db.from('entries').insert(entryRows);
+        if (r3.error) return r3.error;
+      }
     }
     return null;
   }
 
   async function deleteTrip(id) {
     if (DEMO) { const i=S.trips.findIndex(x=>x.id===id); if(i>=0) S.trips.splice(i,1); return null; }
+    await db.from('entries').delete().eq('trip_id', id);   // remove this trip's auto entries
     const res = await db.from('trips').delete().eq('id', id);
     return res.error;
   }
