@@ -23,6 +23,20 @@ const OWIA_VIEWS = (function () {
   const ROLES=['Athlete','Head Coach','Coach','Assistant Coach','Guide','Physiotherapist','S&C','Performance Manager','Medical','Nutrition','Sport Psychologist','High Performance Director','Sport Services'];
   function showModal(html){ document.getElementById('modal-root').innerHTML=`<div class="modal-overlay" onclick="OWIA_VIEWS.closeModal(event)"><div class="modal" onclick="event.stopPropagation()">${html}</div></div>`; }
   function closeModal(ev){ if(ev && ev.target!==ev.currentTarget) return; document.getElementById('modal-root').innerHTML=''; }
+  const SPORT_ICONS={
+    'Aerial Skiing':'<path d="M3 20l5-5"/><path d="M8 15q5-8 11-3" stroke-dasharray="2 2.5"/><circle cx="17" cy="7" r="1.7" fill="currentColor" stroke="none"/><path d="M16 9l2 3"/>',
+    'Mogul Skiing':'<circle cx="13" cy="5" r="1.7" fill="currentColor" stroke="none"/><path d="M13 7l-2 4 3 2"/><path d="M3 19q3-3 6 0t6 0 6 0"/>',
+    'Snowboard Cross':'<circle cx="9" cy="5" r="1.6" fill="currentColor" stroke="none"/><path d="M9 7l-1 4 2 2"/><rect x="3" y="15.5" width="14" height="3" rx="1.5" transform="rotate(-14 10 17)"/><path d="M20 4v8"/><path d="M20 4h-3l1.4 1.5L17 7h3"/>',
+    'Park & Pipe':'<path d="M5 6v8a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5V6"/><circle cx="6.5" cy="5" r="1.4" fill="currentColor" stroke="none"/>',
+    'Alpine':'<circle cx="9" cy="5" r="1.6" fill="currentColor" stroke="none"/><path d="M9 7l3 4-2 3"/><path d="M4 18l10-2"/><path d="M19 4v13"/><path d="M19 5h-3l1.4 1.5L16 8h3"/>',
+    'Para Alpine':'<circle cx="10" cy="6" r="1.6" fill="currentColor" stroke="none"/><path d="M10 8v3h4"/><path d="M7 15l7-1"/><path d="M3 19l17-2"/>',
+    'Cross Country':'<circle cx="12" cy="4.5" r="1.6" fill="currentColor" stroke="none"/><path d="M12 6l-2 5 3 2-1 4"/><path d="M7 9l2 11"/><path d="M17 8l-3 12"/><path d="M3 20h6"/><path d="M14 19h7"/>',
+    'Ski Cross':'<circle cx="13" cy="5" r="1.6" fill="currentColor" stroke="none"/><path d="M13 7l2 4"/><path d="M3 17l13-3"/><path d="M4 19l13-3"/><path d="M20 4v8"/><path d="M20 4h-3l1.4 1.5L17 7h3"/>',
+    'Para Snowboard':'<circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><path d="M12 7l-1 4 2 2"/><rect x="4" y="16" width="16" height="3" rx="1.5"/>',
+    'Individual Athletes':'<path d="M9 9L7 4"/><path d="M15 9l2-5"/><circle cx="12" cy="14" r="5"/><path d="M12 11.6l.9 1.8 2 .3-1.45 1.4.35 2L12 16.1l-1.8.9.35-2L9.1 13.7l2-.3z" fill="currentColor" stroke="none"/>',
+    'Performance Support':'<path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a4 4 0 0 0 8 0v-1"/><circle cx="18" cy="13" r="2"/>'
+  };
+  function sportIcon(name,size){ const inner=SPORT_ICONS[name]; size=size||14; if(!inner) return `<i class="ti ti-flag" style="font-size:${size}px"></i>`; return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`; }
   const SEASON=[{l:'Jun 26',y:2026,m:5},{l:'Jul 26',y:2026,m:6},{l:'Aug 26',y:2026,m:7},{l:'Sep 26',y:2026,m:8},{l:'Oct 26',y:2026,m:9},{l:'Nov 26',y:2026,m:10},{l:'Dec 26',y:2026,m:11},{l:'Jan 27',y:2027,m:0},{l:'Feb 27',y:2027,m:1},{l:'Mar 27',y:2027,m:2}];
   function dominantInMonth(entries,y,m){
     const mStart=new Date(y,m,1), mEnd=new Date(y,m+1,0);
@@ -210,18 +224,21 @@ const OWIA_VIEWS = (function () {
   // ── Roster ──────────────────────────────────────────────────────────────────
   async function roster(){
     const el=mount();
-    const people=await D.listPeople();
+    const [people,sports]=await Promise.all([D.listPeople(),D.listSports()]);
+    const sc={}; sports.forEach(s=>sc[s.name]=s.color);
+    const order=sports.map(s=>s.name);
     const groups={};
-    people.forEach(p=>{ (groups[p.sport||'—']=groups[p.sport||'—']||[]).push(p); });
+    people.forEach(p=>{ const k=p.sport||'Unassigned'; (groups[k]=groups[k]||[]).push(p); });
+    const keys=[...order.filter(k=>groups[k]), ...Object.keys(groups).filter(k=>!order.includes(k))];
     const head=`<div class="view-head"><h2 class="view-title">Roster</h2>
       <button class="btn-add" onclick="OWIA_VIEWS.personForm()"><i class="ti ti-plus"></i>Add athlete / staff</button></div>`;
     if(!people.length){
       el.innerHTML=head+'<div class="panel"><div class="empty">No people yet. Click “Add athlete / staff” to create the first one.</div></div>';
       return;
     }
-    el.innerHTML = head + Object.keys(groups).map(sport=>`<div class="panel">
-        <p class="ph"><i class="ti ti-flag"></i>${esc(sport)} <span class="muted small">· ${groups[sport].length}</span></p>
-        ${groups[sport].map(p=>`<div class="row-line clickable" onclick="OWIA_VIEWS.personForm('${p.id}')">
+    el.innerHTML = head + keys.map(sport=>`<div class="panel">
+        <p class="ph"><span class="sport-badge" style="background:${sc[sport]||'#888'};color:#fff">${sportIcon(sport,14)}</span>${esc(sport)} <span class="muted small">· ${groups[sport].length}</span></p>
+        ${groups[sport].slice().sort((a,b)=>a.full_name.localeCompare(b.full_name)).map(p=>`<div class="row-line clickable" onclick="OWIA_VIEWS.personForm('${p.id}')">
           <span class="avatar">${esc((p.full_name||'').split(' ').map(w=>w[0]).join('').slice(0,2))}</span>
           <span class="grow">${esc(p.full_name)} <span class="muted small">· ${esc(p.role)}</span></span>
           ${p.squad?`<span class="pill muted">${esc(p.squad)}</span>`:''}
@@ -446,7 +463,7 @@ const OWIA_VIEWS = (function () {
       return `<div class="dg-r"><div class="dg-name" title="${esc(p.full_name)}">${esc(p.full_name)} <span class="muted small">· ${esc(p.role||'')}</span></div><div class="dg-track" style="width:${trackW}px;background-image:${gl};background-size:${DW}px 100%" onmousedown="OWIA_VIEWS.dgDown(event,'${p.id}')">${bars}</div></div>`;
     };
     const rows=groupKeys.map(sp=>{
-      const hdr=`<div class="dg-r dg-grp"><div class="dg-gname"><span class="dg-dot" style="background:${sportColors[sp]||'#888'}"></span>${esc(sp)}<span class="muted small" style="margin-left:6px;font-weight:400">${groups[sp].length}</span></div><div class="dg-gband" style="width:${trackW}px"></div></div>`;
+      const hdr=`<div class="dg-r dg-grp"><div class="dg-gname"><span class="sport-badge" style="background:${sportColors[sp]||'#888'};color:#fff">${sportIcon(sp,13)}</span>${esc(sp)}<span class="muted small" style="margin-left:6px;font-weight:400">${groups[sp].length}</span></div><div class="dg-gband" style="width:${trackW}px"></div></div>`;
       return hdr+groups[sp].slice().sort((a,b)=>a.full_name.localeCompare(b.full_name)).map(personRow).join('');
     }).join('');
     el.innerHTML = `<div class="view-head"><h2 class="view-title">Whereabouts</h2><button class="btn-add" onclick="OWIA_VIEWS.entryForm()"><i class="ti ti-plus"></i>Add entry</button></div>

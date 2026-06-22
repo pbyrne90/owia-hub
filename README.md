@@ -60,6 +60,12 @@ supabase/
 SCHEMA.md               data model overview
 ```
 
+## Theme
+
+Alpine Summit: snowy mountain + snowflake header, alpine-blue palette, falling
+snow on the login screen, and original per-sport icons (no Olympic marks — those
+are IOC-protected).
+
 ## Build status
 
 - [x] Schema + seed
