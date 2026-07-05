@@ -432,7 +432,8 @@ const OWIA_VIEWS = (function () {
 
   // ── Whereabouts day grid (Excel-style: people × days, drag to add) ───────────
   let gridSport='', dgDrag=null, DGI={start:new Date(2026,4,1),days:365,dw:24,color:{}};
-  function dgDate(idx){ const d=new Date(DGI.start); d.setDate(d.getDate()+idx); return d.toISOString().slice(0,10); }
+  function localISO(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function dgDate(idx){ const d=new Date(DGI.start); d.setDate(d.getDate()+idx); return localISO(d); }
   function dgIdx(clientX,left){ return Math.max(0,Math.min(DGI.days-1,Math.floor((clientX-left)/DGI.dw))); }
   async function seasonGrid(sport){
     if(sport!==undefined) gridSport=sport;
@@ -565,7 +566,7 @@ const OWIA_VIEWS = (function () {
   }
   async function worldMap(dateStr){
     const el=mount();
-    const today=new Date().toISOString().slice(0,10);
+    const today=localISO(new Date());
     const date=dateStr||today;
     if(mapObj){ try{mapObj.remove();}catch(_){} mapObj=null; }
     el.innerHTML = `<div class="view-head"><h2 class="view-title">World map</h2></div>
